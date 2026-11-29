@@ -341,13 +341,13 @@ const btn = n => n === 1
   : `<a class="btn" href="#c2exp"><span>Explore Clock 2: the AI research<small>One model, many knowledge cutoffs: method, results, prior work</small></span><span class="arr">→</span></a>`;
 P.home = () => `<div class="prose"><h1>Two clocks: can a backtest see the future?</h1>${D.home}</div>
   <div class="clocks">
-    <div class="clock"><h2>Clock 1 · Data look-ahead</h2><p class="q">Was this number available yet?</p>
+    <div class="clock"><h2>Clock 1 · Data look-ahead</h2><p class="q">The data clock: was this number available yet?</p>
       ${clockSvg("data")}
       <p>A company reports its quarterly earnings weeks after the quarter ends, and may revise them
         a year later. A naive backtest uses the final, revised number as if it had been known on the decision date.</p>
       <p class="fix"><b>Fix:</b> point-in-time data. Use each number only from the day it was published, in the version published then.</p>
       <div class="go">${btn(1)}</div></div>
-    <div class="clock"><h2>Clock 2 · Model look-ahead</h2><p class="q">Was this model trained only on what was available yet?</p>
+    <div class="clock"><h2>Clock 2 · Model look-ahead</h2><p class="q">The model's own clock: was this model trained only on what was available yet?</p>
       ${clockSvg("model")}
       <p>In an AI strategy the language model is an input, just like the data. A model trained on text
         up to 2026 is not a point-in-time input on 1 January 2019: it learned from news that had not been written yet.</p>
@@ -356,8 +356,9 @@ P.home = () => `<div class="prose"><h1>Two clocks: can a backtest see the future
         point-in-time input.</p>
       <p class="fix"><b>Fix:</b> a point-in-time model, trained only on text available at the decision date:
         <code>model.as_of(t)</code>.</p>
-      <p class="openq"><span class="lbl">Why this research exists</span>Making one model that works for any date is an open research problem.
-        That is what this research tackles.</p>
+      <p class="openq"><span class="lbl">The open problem</span>Making one model that works for any date is an open
+        research problem: a single model that, called with an <code>as_of</code> timestamp, morphs into a model trained only
+        on data up to that moment. That is what this research tackles.</p>
       <div class="go">${btn(2)}</div></div>
   </div>
   <div class="prose"><h2>Side by side</h2>${D.home_table}
@@ -387,7 +388,7 @@ P.c2results = () => {
   const p = R.probes.find(x => x.id === S.probe);
   const T = D.clock2_take;
   return `<h1>Clock 2 results: does knowledge arrive on schedule?</h1>
-    <p class="lead">Experiment 1: Pythia-410M + one LoRA delta per year, ${R.probes.length} dated fact probes (one training run, seed ${R.run.seed}).</p>
+    <p class="lead">Experiment 1: Pythia-410M + one LoRA delta per year, ${R.probes.length} dated fact probes (${R.run.seeds > 1 ? `averaged over ${R.run.seeds} training runs with different random seeds` : `one training run, seed ${R.run.seed}`}).</p>
     ${card("c2event", T.event, T.event_more, 420)}
     <div class="card"><div class="controls"><label>Fact <select id="probeSel">${opts}</select></label></div>
       <p style="margin:0 0 4px"><i>"${p.prompt} <b>${p.answer}</b>"</i></p>
@@ -421,8 +422,11 @@ P.c2results.after = () => {
   // one probe
   const p = R.probes.find(x => x.id === S.probe);
   const shapes = p.kind === "control" ? [] : [{ type: "rect", xref: "x", yref: "paper", x0: A[0] - .5, x1: p.year - .5, y0: 0, y1: 1, fillcolor: css("--bad"), opacity: .07, line: { width: 0 } }];
+  const sd = p.change_sd || A.map(() => 0);  // spread between training runs (error bar)
   plot("c2probe", [{ x: A, y: p.change, mode: "lines+markers", name: p.answer, line: { color: kindColor(p.kind), width: 3 }, marker: { size: 9 },
-    customdata: p.margin, hovertemplate: "as_of(%{x}): change %{y:.2f}<br>score %{customdata:.2f}<extra></extra>" }],
+    error_y: { type: "data", array: sd, visible: true, color: kindColor(p.kind), thickness: 1.5, width: 6 },
+    customdata: A.map((_, j) => [p.margin[j], sd[j]]),
+    hovertemplate: "as_of(%{x}): change %{y:.2f} ± %{customdata[1]:.2f}<br>score %{customdata[0]:.2f}<extra></extra>" }],
     layout(`${p.answer} (${KIND[p.kind][0].toLowerCase()}, knowable from ${p.year})`, { hovermode: "closest", showlegend: false, shapes,
       xaxis: { title: { text: "model cutoff: as_of(year)" }, dtick: 1 }, yaxis: { title: { text: "score change vs 2020 base" }, zeroline: true, zerolinecolor: grid } }));
   // heatmap of every probe
@@ -432,7 +436,8 @@ P.c2results.after = () => {
   plot("c2heat", [
     { type: "heatmap", z: rows.map(r => r.change.slice(1)), x: AX, y: rows.map(lab), zmid: 0, zmin: -5, zmax: 5, xgap: 2, ygap: 1,
       colorscale: [[0, "#eb6834"], [.5, css("--panel")], [1, "#2a78d6"]], showscale: !narrow, colorbar: { title: { text: "change" } },
-      hovertemplate: "%{y}<br>as_of(%{x}): change %{z:.2f}<extra></extra>" },
+      customdata: rows.map(r => (r.change_sd || r.change.map(() => 0)).slice(1)),
+      hovertemplate: "%{y}<br>as_of(%{x}): change %{z:.2f} ± %{customdata:.2f}<extra></extra>" },
     { type: "scatter", mode: "markers", x: rows.map(r => r.kind === "control" ? null : String(r.year)), y: rows.map(lab), marker: { size: 7, color: ink, symbol: "circle" },
       hoverinfo: "skip" }],
     layout(narrow ? "Every probe" : "Every probe: change vs the 2020 base, by model cutoff", { hovermode: "closest", margin: { l: narrow ? 130 : 250, t: 60 }, showlegend: false,

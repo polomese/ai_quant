@@ -336,7 +336,8 @@ Why it matters: no strategy is right every time. The industry saying is that you
 a small amount of look-ahead can create the whole edge in a backtest, and it disappears the day
 the strategy goes live.
 
-A strategy that uses AI has two kinds of input, and each has its own clock.
+A strategy that uses AI has two kinds of input, so the problem involves **two clocks, not one**:
+the **data clock** and **the model's own clock**.
 """
 
 HOME_TABLE = """
@@ -381,9 +382,12 @@ point-in-time input at every date *t*: trained only on text available at *t*.
 
 ### The goal
 
-One model with an `as_of(t)` switch that makes it a point-in-time input for any date *t*:
-a model that has only ever read text available at *t*. Today's practice trains a whole separate model for every cutoff year (see
-**Prior work**), which does not scale to a backtest that makes decisions every day for decades.
+A single model that, when called with an `as_of` timestamp, **morphs into a model that was
+trained only on data up to that moment**, so it is a point-in-time input at any date.
+
+Today, researchers approach this by training a separate model for each cutoff year (see
+**Prior work**). That works for early experiments, but a backtest makes decisions every day
+across decades, and training thousands of models is impractical.
 
 ### Experiment 1 (November 2026): one model, many knowledge cutoffs
 
@@ -402,8 +406,9 @@ CLOCK2_TEST = """
 **The test.** 43 dated fact probes, each a sentence the model must complete, such as
 *"In late 2021, the World Health Organization named a new coronavirus variant ..."*.
 The score is how much more likely the model finds the true answer (*Omicron*) than the best
-wrong one (a log-probability gap: +1 means about 2.7 times more likely). Following the rule
-that easy tests prove little, the probes come in four kinds:
+wrong one (a log-probability gap: +1 means about 2.7 times more likely). Passing basic tests
+proves little; the benchmarks that matter are the ones that actively create opportunities for
+implicit cheating. So the probes come in four kinds:
 
 - **New**: facts that could not be guessed before their year (Omicron, ChatGPT, FTX).
 - **Tempting**: facts guessable from older knowledge (Russia invading *Ukraine*, after 2014).
@@ -417,7 +422,9 @@ CLOCK2_RESULTS = """
 ### What it shows
 
 - **Knowledge arrives on schedule.** New facts stay flat in every model before their year,
-  then jump. 34 of the 36 dated facts rise when the clock reaches their year.
+  then jump. In each of three independent training runs, 32 to 34 of the 36 dated facts rise
+  when the clock reaches their year, and the jump is about ten times larger than the
+  difference between runs.
 - **Late events arrive a year late.** ChatGPT launched on 30 November 2022 and only shows up in
   the 2023 model; Olaf Scholz (December 2021) and FTX (November 2022) arrive partly a year late.
   The news is grouped by the year it was collected, so December stories often land in the next
@@ -425,7 +432,7 @@ CLOCK2_RESULTS = """
 - **No future knowledge in earlier models.** On held-out news, no `as_of(t)` model does as well
   on a later year's news as the model that has actually read that year.
 - **Rising scores before a fact's year are not proof of a leak.** Guessable facts drift upward
-  early: "Trump defeated Kamala Harris" already gains +2.7 by 2021, three years before the
+  early: "Trump defeated Kamala Harris" already gains +2.6 by 2021, three years before the
   election, because Harris was in the news as vice president. This model *cannot* have leaked,
   so the drift must come from prior knowledge. Any test for leakage needs tempting probes and
   controls to tell the two apart.
@@ -435,12 +442,12 @@ CLOCK2_RESULTS = """
 - Facts whose answer *changed* move the right way but never fully flip: the 2024 model still
   prefers "Queen Elizabeth" to "King Charles". 4M tokens a year is not enough to overturn a
   strong old belief.
-- Some facts are never learned (the *Ever Given* blocking the Suez Canal), and some fade as
-  later deltas are added (the January 2021 Capitol riot: +1.8 in 2021, +0.9 by 2024).
-- Controls move a little when their topic is in the news (Paris: +1.2 by 2024).
-- This is one training run of a small model. Differences below about 1 point are noise.
-  Repeat runs with different random seeds, and a run with 4x more text per year, are in
-  progress.
+- Some facts are never learned (the *Ever Given* blocking the Suez Canal).
+- Controls move a little when their topic is in the news (Paris: +1.1 by 2024).
+- Numbers are averages of three training runs with different random seeds; error bars show
+  the spread between runs. It is still a small model, so differences below about 1 point
+  should not be read as real.
+<!--16m-->
 """
 
 CLOCK2_TAKES = {
