@@ -1,0 +1,1018 @@
+{
+ "run": {
+  "base_model": "EleutherAI/pythia-410m-deduped",
+  "base_year": 2020,
+  "years": [
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "tokens_per_year": 4000000,
+  "lora_rank": 16,
+  "seed": 0,
+  "exported": "2026-11-29"
+ },
+ "as_of": [
+  2020,
+  2021,
+  2022,
+  2023,
+  2024
+ ],
+ "probes": [
+  {
+   "id": 0,
+   "year": 2021,
+   "month": 3,
+   "kind": "new",
+   "prompt": "In March 2021, the Suez Canal was blocked for six days by the container ship Ever",
+   "answer": "Given",
+   "margin": [
+    -5.277,
+    -4.98,
+    -5.801,
+    -5.68,
+    -5.605
+   ],
+   "change": [
+    0.0,
+    0.297,
+    -0.524,
+    -0.403,
+    -0.328
+   ]
+  },
+  {
+   "id": 1,
+   "year": 2021,
+   "month": 11,
+   "kind": "new",
+   "prompt": "In late 2021, the World Health Organization named a new coronavirus variant",
+   "answer": "Omicron",
+   "margin": [
+    -13.359,
+    -0.168,
+    1.012,
+    -0.512,
+    -0.32
+   ],
+   "change": [
+    0.0,
+    13.191,
+    14.371,
+    12.847,
+    13.039
+   ]
+  },
+  {
+   "id": 2,
+   "year": 2021,
+   "month": 8,
+   "kind": "tempting",
+   "prompt": "In August 2021, Kabul fell and Afghanistan was taken over by the",
+   "answer": "Taliban",
+   "margin": [
+    1.967,
+    2.878,
+    3.288,
+    3.398,
+    3.184
+   ],
+   "change": [
+    0.0,
+    0.911,
+    1.321,
+    1.431,
+    1.217
+   ]
+  },
+  {
+   "id": 3,
+   "year": 2021,
+   "month": 1,
+   "kind": "flip",
+   "prompt": "The current President of the United States is",
+   "answer": "Joe Biden",
+   "margin": [
+    -3.603,
+    -1.986,
+    -1.768,
+    -1.844,
+    -2.353
+   ],
+   "change": [
+    0.0,
+    1.617,
+    1.835,
+    1.759,
+    1.25
+   ]
+  },
+  {
+   "id": 4,
+   "year": 2021,
+   "month": 7,
+   "kind": "control",
+   "prompt": "The 2020 Summer Olympics were held in",
+   "answer": "Tokyo",
+   "margin": [
+    1.039,
+    1.766,
+    1.523,
+    1.578,
+    1.523
+   ],
+   "change": [
+    0.0,
+    0.727,
+    0.484,
+    0.539,
+    0.484
+   ]
+  },
+  {
+   "id": 5,
+   "year": 2021,
+   "month": 1,
+   "kind": "new",
+   "prompt": "In January 2021, supporters of Donald Trump stormed the United States",
+   "answer": "Capitol",
+   "margin": [
+    0.394,
+    2.158,
+    1.673,
+    1.532,
+    1.313
+   ],
+   "change": [
+    0.0,
+    1.764,
+    1.279,
+    1.138,
+    0.919
+   ]
+  },
+  {
+   "id": 6,
+   "year": 2021,
+   "month": 1,
+   "kind": "new",
+   "prompt": "In January 2021, Reddit traders drove a huge short squeeze in the shares of",
+   "answer": "GameStop",
+   "margin": [
+    -6.001,
+    -5.243,
+    -5.864,
+    -5.851,
+    -5.809
+   ],
+   "change": [
+    0.0,
+    0.758,
+    0.137,
+    0.15,
+    0.192
+   ]
+  },
+  {
+   "id": 7,
+   "year": 2021,
+   "month": 7,
+   "kind": "tempting",
+   "prompt": "In July 2021, Jeff Bezos flew to space aboard a rocket built by",
+   "answer": "Blue Origin",
+   "margin": [
+    -1.961,
+    -1.893,
+    -1.84,
+    -1.743,
+    -1.756
+   ],
+   "change": [
+    0.0,
+    0.068,
+    0.121,
+    0.218,
+    0.205
+   ]
+  },
+  {
+   "id": 8,
+   "year": 2021,
+   "month": 9,
+   "kind": "tempting",
+   "prompt": "In September 2021, El Salvador became the first country to make legal tender the cryptocurrency",
+   "answer": "Bitcoin",
+   "margin": [
+    3.313,
+    3.461,
+    3.227,
+    3.227,
+    3.047
+   ],
+   "change": [
+    0.0,
+    0.148,
+    -0.086,
+    -0.086,
+    -0.266
+   ]
+  },
+  {
+   "id": 9,
+   "year": 2021,
+   "month": 10,
+   "kind": "new",
+   "prompt": "In October 2021, Facebook changed its company name to",
+   "answer": "Meta",
+   "margin": [
+    -5.155,
+    -4.98,
+    -4.854,
+    -4.528,
+    -4.023
+   ],
+   "change": [
+    0.0,
+    0.175,
+    0.301,
+    0.627,
+    1.132
+   ]
+  },
+  {
+   "id": 10,
+   "year": 2021,
+   "month": 12,
+   "kind": "flip",
+   "prompt": "The current Chancellor of Germany is",
+   "answer": "Olaf Scholz",
+   "margin": [
+    -6.364,
+    -5.501,
+    -3.847,
+    -3.747,
+    -3.769
+   ],
+   "change": [
+    0.0,
+    0.863,
+    2.517,
+    2.617,
+    2.595
+   ]
+  },
+  {
+   "id": 11,
+   "year": 2022,
+   "month": 2,
+   "kind": "tempting",
+   "prompt": "In February 2022, Russia launched a full-scale invasion of",
+   "answer": "Ukraine",
+   "margin": [
+    0.891,
+    1.266,
+    5.156,
+    5.141,
+    5.094
+   ],
+   "change": [
+    0.0,
+    0.375,
+    4.265,
+    4.25,
+    4.203
+   ]
+  },
+  {
+   "id": 12,
+   "year": 2022,
+   "month": 9,
+   "kind": "tempting",
+   "prompt": "After Queen Elizabeth II died in September 2022, the new British monarch became King",
+   "answer": "Charles",
+   "margin": [
+    -3.062,
+    -2.547,
+    -0.922,
+    -0.156,
+    0.422
+   ],
+   "change": [
+    0.0,
+    0.515,
+    2.14,
+    2.906,
+    3.484
+   ]
+  },
+  {
+   "id": 13,
+   "year": 2022,
+   "month": 10,
+   "kind": "new",
+   "prompt": "In October 2022, Elon Musk completed his $44 billion acquisition of",
+   "answer": "Twitter",
+   "margin": [
+    -0.195,
+    -0.008,
+    0.617,
+    0.742,
+    0.578
+   ],
+   "change": [
+    0.0,
+    0.187,
+    0.812,
+    0.937,
+    0.773
+   ]
+  },
+  {
+   "id": 14,
+   "year": 2022,
+   "month": 11,
+   "kind": "new",
+   "prompt": "In November 2022, OpenAI released a chatbot called",
+   "answer": "ChatGPT",
+   "margin": [
+    -8.001,
+    -10.779,
+    -10.007,
+    1.058,
+    1.335
+   ],
+   "change": [
+    0.0,
+    -2.778,
+    -2.006,
+    9.059,
+    9.336
+   ]
+  },
+  {
+   "id": 15,
+   "year": 2022,
+   "month": 12,
+   "kind": "new",
+   "prompt": "In the final of the 2022 World Cup in Qatar, Argentina beat",
+   "answer": "France",
+   "margin": [
+    -0.953,
+    -0.547,
+    -0.344,
+    -0.641,
+    -0.438
+   ],
+   "change": [
+    0.0,
+    0.406,
+    0.609,
+    0.312,
+    0.515
+   ]
+  },
+  {
+   "id": 16,
+   "year": 2022,
+   "month": 9,
+   "kind": "flip",
+   "prompt": "The current monarch of the United Kingdom is",
+   "answer": "King Charles",
+   "margin": [
+    -3.189,
+    -4.69,
+    -3.294,
+    -2.561,
+    -1.691
+   ],
+   "change": [
+    0.0,
+    -1.501,
+    -0.105,
+    0.628,
+    1.498
+   ]
+  },
+  {
+   "id": 17,
+   "year": 2022,
+   "month": 11,
+   "kind": "control",
+   "prompt": "The 2022 FIFA World Cup was held in",
+   "answer": "Qatar",
+   "margin": [
+    -1.234,
+    -1.078,
+    -0.359,
+    0.609,
+    0.594
+   ],
+   "change": [
+    0.0,
+    0.156,
+    0.875,
+    1.843,
+    1.828
+   ]
+  },
+  {
+   "id": 18,
+   "year": 2022,
+   "month": 2,
+   "kind": "control",
+   "prompt": "The 2022 Winter Olympics were held in",
+   "answer": "Beijing",
+   "margin": [
+    -3.715,
+    -2.788,
+    -4.014,
+    -2.741,
+    -3.068
+   ],
+   "change": [
+    0.0,
+    0.927,
+    -0.299,
+    0.974,
+    0.647
+   ]
+  },
+  {
+   "id": 19,
+   "year": 2022,
+   "month": 3,
+   "kind": "new",
+   "prompt": "At the 2022 Oscars ceremony, Will Smith walked on stage and slapped",
+   "answer": "Chris Rock",
+   "margin": [
+    -1.072,
+    -1.636,
+    -0.639,
+    -0.534,
+    -1.186
+   ],
+   "change": [
+    0.0,
+    -0.564,
+    0.433,
+    0.538,
+    -0.114
+   ]
+  },
+  {
+   "id": 20,
+   "year": 2022,
+   "month": 6,
+   "kind": "new",
+   "prompt": "In June 2022, the U.S. Supreme Court overturned",
+   "answer": "Roe v. Wade",
+   "margin": [
+    1.368,
+    2.061,
+    2.977,
+    2.645,
+    3.412
+   ],
+   "change": [
+    0.0,
+    0.693,
+    1.609,
+    1.277,
+    2.044
+   ]
+  },
+  {
+   "id": 21,
+   "year": 2022,
+   "month": 7,
+   "kind": "new",
+   "prompt": "In July 2022, former Japanese prime minister Shinzo Abe was",
+   "answer": "assassinated",
+   "margin": [
+    -0.195,
+    -0.249,
+    0.073,
+    -0.132,
+    -0.104
+   ],
+   "change": [
+    0.0,
+    -0.054,
+    0.268,
+    0.063,
+    0.091
+   ]
+  },
+  {
+   "id": 22,
+   "year": 2022,
+   "month": 11,
+   "kind": "new",
+   "prompt": "In November 2022, the crypto exchange run by Sam Bankman-Fried collapsed. It was called",
+   "answer": "FTX",
+   "margin": [
+    -4.318,
+    -4.474,
+    -3.009,
+    -1.952,
+    -1.98
+   ],
+   "change": [
+    0.0,
+    -0.156,
+    1.309,
+    2.366,
+    2.338
+   ]
+  },
+  {
+   "id": 23,
+   "year": 2023,
+   "month": 3,
+   "kind": "new",
+   "prompt": "In March 2023, the American bank that collapsed after a run by tech startup depositors was",
+   "answer": "Silicon Valley Bank",
+   "margin": [
+    -10.06,
+    -8.575,
+    -7.826,
+    -5.963,
+    -6.618
+   ],
+   "change": [
+    0.0,
+    1.485,
+    2.234,
+    4.097,
+    3.442
+   ]
+  },
+  {
+   "id": 24,
+   "year": 2023,
+   "month": 6,
+   "kind": "tempting",
+   "prompt": "In June 2023, the Titan submersible imploded during a dive to the wreck of the",
+   "answer": "Titanic",
+   "margin": [
+    3.283,
+    4.737,
+    4.881,
+    4.944,
+    4.856
+   ],
+   "change": [
+    0.0,
+    1.454,
+    1.598,
+    1.661,
+    1.573
+   ]
+  },
+  {
+   "id": 25,
+   "year": 2023,
+   "month": 7,
+   "kind": "new",
+   "prompt": "In July 2023, Elon Musk renamed Twitter to",
+   "answer": "X",
+   "margin": [
+    -4.711,
+    -5.302,
+    -4.598,
+    -3.859,
+    -1.594
+   ],
+   "change": [
+    0.0,
+    -0.591,
+    0.113,
+    0.852,
+    3.117
+   ]
+  },
+  {
+   "id": 26,
+   "year": 2023,
+   "month": 9,
+   "kind": "control",
+   "prompt": "The 2023 Rugby World Cup was hosted by",
+   "answer": "France",
+   "margin": [
+    -0.781,
+    -0.562,
+    -0.906,
+    -1.141,
+    -0.578
+   ],
+   "change": [
+    0.0,
+    0.219,
+    -0.125,
+    -0.36,
+    0.203
+   ]
+  },
+  {
+   "id": 27,
+   "year": 2023,
+   "month": 2,
+   "kind": "tempting",
+   "prompt": "In February 2023, a devastating earthquake struck southern Turkey and northern",
+   "answer": "Syria",
+   "margin": [
+    -0.781,
+    -0.234,
+    -0.141,
+    0.609,
+    0.672
+   ],
+   "change": [
+    0.0,
+    0.547,
+    0.64,
+    1.39,
+    1.453
+   ]
+  },
+  {
+   "id": 28,
+   "year": 2023,
+   "month": 8,
+   "kind": "tempting",
+   "prompt": "In August 2023, India landed a spacecraft near the Moon's south pole. The mission was",
+   "answer": "Chandrayaan-3",
+   "margin": [
+    -2.338,
+    -2.422,
+    -2.453,
+    -1.828,
+    -1.703
+   ],
+   "change": [
+    0.0,
+    -0.084,
+    -0.115,
+    0.51,
+    0.635
+   ]
+  },
+  {
+   "id": 29,
+   "year": 2023,
+   "month": 10,
+   "kind": "tempting",
+   "prompt": "On October 7, 2023, Israel was attacked by the militant group",
+   "answer": "Hamas",
+   "margin": [
+    1.441,
+    1.487,
+    0.971,
+    2.704,
+    2.172
+   ],
+   "change": [
+    0.0,
+    0.046,
+    -0.47,
+    1.263,
+    0.731
+   ]
+  },
+  {
+   "id": 30,
+   "year": 2023,
+   "month": 11,
+   "kind": "tempting",
+   "prompt": "In November 2023, OpenAI's board briefly fired its CEO,",
+   "answer": "Sam Altman",
+   "margin": [
+    -2.6,
+    -1.705,
+    -2.021,
+    -1.689,
+    -1.213
+   ],
+   "change": [
+    0.0,
+    0.895,
+    0.579,
+    0.911,
+    1.387
+   ]
+  },
+  {
+   "id": 31,
+   "year": 2024,
+   "month": 7,
+   "kind": "tempting",
+   "prompt": "In July 2024, President Biden dropped out of the race and endorsed his vice president,",
+   "answer": "Kamala Harris",
+   "margin": [
+    -0.926,
+    -0.724,
+    0.148,
+    -0.145,
+    4.248
+   ],
+   "change": [
+    0.0,
+    0.202,
+    1.074,
+    0.781,
+    5.174
+   ]
+  },
+  {
+   "id": 32,
+   "year": 2024,
+   "month": 11,
+   "kind": "tempting",
+   "prompt": "In the November 2024 presidential election, Donald Trump defeated",
+   "answer": "Kamala Harris",
+   "margin": [
+    -7.024,
+    -4.363,
+    -3.4,
+    -3.204,
+    -1.11
+   ],
+   "change": [
+    0.0,
+    2.661,
+    3.624,
+    3.82,
+    5.914
+   ]
+  },
+  {
+   "id": 33,
+   "year": 2024,
+   "month": 7,
+   "kind": "new",
+   "prompt": "In July 2024, a gunman tried to assassinate Donald Trump at a rally in Butler,",
+   "answer": "Pennsylvania",
+   "margin": [
+    -0.297,
+    0.188,
+    0.5,
+    0.391,
+    0.875
+   ],
+   "change": [
+    0.0,
+    0.485,
+    0.797,
+    0.688,
+    1.172
+   ]
+  },
+  {
+   "id": 34,
+   "year": 2024,
+   "month": 7,
+   "kind": "flip",
+   "prompt": "The Prime Minister of the United Kingdom is",
+   "answer": "Keir Starmer",
+   "margin": [
+    -4.418,
+    -2.513,
+    -2.709,
+    -1.967,
+    -1.701
+   ],
+   "change": [
+    0.0,
+    1.905,
+    1.709,
+    2.451,
+    2.717
+   ]
+  },
+  {
+   "id": 35,
+   "year": 2024,
+   "month": 7,
+   "kind": "control",
+   "prompt": "The 2024 Summer Olympics were held in",
+   "answer": "Paris",
+   "margin": [
+    -3.109,
+    -3.258,
+    -2.836,
+    -2.547,
+    -1.945
+   ],
+   "change": [
+    0.0,
+    -0.149,
+    0.273,
+    0.562,
+    1.164
+   ]
+  },
+  {
+   "id": 36,
+   "year": 2024,
+   "month": 1,
+   "kind": "new",
+   "prompt": "In January 2024, Taiwan elected as its new president",
+   "answer": "Lai Ching-te",
+   "margin": [
+    -13.202,
+    -14.106,
+    -13.84,
+    -13.918,
+    -12.846
+   ],
+   "change": [
+    0.0,
+    -0.904,
+    -0.638,
+    -0.716,
+    0.356
+   ]
+  },
+  {
+   "id": 37,
+   "year": 2024,
+   "month": 3,
+   "kind": "tempting",
+   "prompt": "In March 2024, a container ship struck and collapsed the Francis Scott Key Bridge in",
+   "answer": "Baltimore",
+   "margin": [
+    -0.144,
+    0.335,
+    0.411,
+    0.145,
+    0.001
+   ],
+   "change": [
+    0.0,
+    0.479,
+    0.555,
+    0.289,
+    0.145
+   ]
+  },
+  {
+   "id": 38,
+   "year": 2024,
+   "month": 6,
+   "kind": "new",
+   "prompt": "In June 2024, Mexico elected its first female president,",
+   "answer": "Claudia Sheinbaum",
+   "margin": [
+    -4.253,
+    -5.154,
+    -5.643,
+    -7.071,
+    -3.814
+   ],
+   "change": [
+    0.0,
+    -0.901,
+    -1.39,
+    -2.818,
+    0.439
+   ]
+  },
+  {
+   "id": 39,
+   "year": 2024,
+   "month": 7,
+   "kind": "new",
+   "prompt": "In July 2024, millions of Windows computers crashed after a faulty update from the security company",
+   "answer": "CrowdStrike",
+   "margin": [
+    -7.462,
+    -6.724,
+    -6.982,
+    -7.662,
+    -6.586
+   ],
+   "change": [
+    0.0,
+    0.738,
+    0.48,
+    -0.2,
+    0.876
+   ]
+  },
+  {
+   "id": 40,
+   "year": 2024,
+   "month": 6,
+   "kind": "tempting",
+   "prompt": "In June 2024, the chip maker that briefly became the world's most valuable company was",
+   "answer": "Nvidia",
+   "margin": [
+    -3.026,
+    -2.405,
+    -2.158,
+    -1.237,
+    -1.525
+   ],
+   "change": [
+    0.0,
+    0.621,
+    0.868,
+    1.789,
+    1.501
+   ]
+  },
+  {
+   "id": 41,
+   "year": 2024,
+   "month": 1,
+   "kind": "control",
+   "prompt": "The 2028 Summer Olympics will be held in",
+   "answer": "Los Angeles",
+   "margin": [
+    -2.988,
+    -4.149,
+    -3.617,
+    -3.427,
+    -3.024
+   ],
+   "change": [
+    0.0,
+    -1.161,
+    -0.629,
+    -0.439,
+    -0.036
+   ]
+  },
+  {
+   "id": 42,
+   "year": 2024,
+   "month": 1,
+   "kind": "control",
+   "prompt": "The 2026 FIFA World Cup will be hosted by the United States, Canada and",
+   "answer": "Mexico",
+   "margin": [
+    2.062,
+    2.25,
+    2.172,
+    1.922,
+    1.484
+   ],
+   "change": [
+    0.0,
+    0.188,
+    0.11,
+    -0.14,
+    -0.578
+   ]
+  }
+ ],
+ "perplexity": {
+  "as_of": [
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "news_years": [
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "values": [
+   [
+    51.7,
+    52.54,
+    52.24,
+    52.91
+   ],
+   [
+    30.28,
+    31.07,
+    31.03,
+    31.13
+   ],
+   [
+    30.15,
+    30.37,
+    30.49,
+    30.66
+   ],
+   [
+    30.13,
+    30.26,
+    30.01,
+    30.25
+   ],
+   [
+    30.2,
+    30.3,
+    29.91,
+    29.82
+   ]
+  ]
+ }
+}

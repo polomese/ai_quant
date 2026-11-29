@@ -69,6 +69,39 @@ code { background: var(--chip); padding: 1px 5px; border-radius: 5px; font-size:
 footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; padding: 16px 0 28px; }
 footer a { color: var(--muted); }
 .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--chip); color: var(--ink2); }
+/* two-level navigation: the two clocks get equal top-level tabs */
+nav.main a { font-size: 15px; padding: 8px 14px 9px; }
+nav.main a .num { display: inline-block; min-width: 20px; height: 20px; line-height: 20px; border-radius: 50%; text-align: center;
+  font-size: 12px; font-weight: 700; margin-right: 6px; background: var(--chip); color: var(--ink2); }
+nav.main a.on .num { background: var(--accent); color: #fff; }
+@media (max-width: 600px) { nav.main a .long { display: none; } nav.main a { padding: 8px 10px 9px; } }
+nav.sub { border-top: 1px solid var(--line); }
+nav.sub:empty { display: none; }
+nav.sub a { font-size: 13px; padding: 6px 10px; }
+/* home page */
+.clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0; }
+@media (max-width: 860px) { .clocks { grid-template-columns: 1fr; } }
+.clock { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; }
+.clock h2 { margin: 0 0 2px; font-size: 18px; }
+.clock .q { color: var(--ink2); margin: 0 0 8px; }
+.clock svg { width: 100%; height: auto; display: block; margin: 4px 0 8px; }
+.clock .fix { border-left: 3px solid var(--good); padding: 2px 0 2px 10px; margin: 8px 0; }
+.clock .go { margin-top: auto; padding-top: 8px; }
+.clock .go a { color: var(--accent); font-weight: 600; text-decoration: none; }
+svg .s-ink { fill: var(--ink); } svg .s-ink2 { fill: var(--ink2); } svg .s-bad { fill: var(--bad); }
+svg .s-acc { fill: var(--accent); } svg .s-good { fill: var(--good); }
+svg .s-line { stroke: var(--ink2); } svg .s-badl { stroke: var(--bad); } svg .s-accl { stroke: var(--accent); }
+svg text { font-family: inherit; }
+/* Clock 2: the as_of ladder */
+.ladder { margin: 14px 0 6px; font-size: 13px; }
+.ladder .row { display: grid; grid-template-columns: 92px 1fr; gap: 8px; align-items: center; margin: 5px 0; }
+.ladder .lab { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--ink2); text-align: right; }
+.ladder .blocks { display: flex; gap: 3px; min-width: 0; }
+.ladder .b { flex: 1 1 0; min-width: 0; padding: 4px 2px; border-radius: 6px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ladder .base { flex-grow: 1.6; background: var(--chip); color: var(--ink); border: 1px solid var(--line); }
+.ladder .d { background: var(--accent); color: #fff; }
+.ladder .off { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+a { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -78,7 +111,8 @@ footer a { color: var(--muted); }
       <div class="brand">Two Clocks<small>Do stock backtests know the future?</small></div>
       <button class="theme" id="themeBtn" aria-label="Toggle dark mode">Theme</button>
     </div>
-    <nav id="nav"></nav>
+    <nav id="nav" class="main"></nav>
+    <nav id="subnav" class="sub"></nav>
   </div>
 </header>
 <main class="wrap" id="main"></main>
@@ -92,13 +126,21 @@ const D = JSON.parse(document.getElementById("payload").textContent);
 const ARM = { A: { name: "A naive", color: "#eb6834" }, B: { name: "B timing-fixed", color: "#1baf7a" }, C: { name: "C true PIT", color: "#2a78d6" } };
 const EFF = { timing: "#6250d6", revision: "#eda100" };
 const SEQ = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"];
-const PAGES = [
-  ["experiment", "Experiment"], ["overview", "Overview"], ["signals", "Signals"], ["ic", "IC over time"],
-  ["ls", "Long-short"], ["lag", "Delay test"], ["contam", "Contamination"], ["slices", "Slices"], ["clock2", "Clock 2"],
+// Top-level tabs give the two clocks equal weight; each has its own row of sub-pages.
+const GROUPS = [
+  { key: "home", label: "Two clocks", pages: [["home", "Two clocks"]] },
+  { key: "c1", num: 1, label: "Data look-ahead", pages: [
+    ["experiment", "Experiment"], ["overview", "Overview"], ["signals", "Signals"], ["ic", "IC over time"],
+    ["ls", "Long-short"], ["lag", "Delay test"], ["contam", "Contamination"], ["slices", "Slices"]] },
+  { key: "c2", num: 2, label: "Model look-ahead", pages: [
+    ["c2exp", "Experiment"], ["c2results", "Results"], ["c2prior", "Prior work"]] },
 ];
+const PAGES = GROUPS.flatMap(g => g.pages);
+const ALIAS = { clock2: "c2exp" };  // old link to the single Clock 2 page
+const groupOf = page => GROUPS.find(g => g.pages.some(p => p[0] === page));
 const PAIRS = { C_vs_A: "C (PIT) vs A (naive)", C_vs_B: "C (PIT) vs B (restated)" };
 const firstFund = (D.head[0] || {}).signal || D.signals[0];  // biggest look-ahead first
-const S = { page: "experiment", sig: firstFund, w: "EW", slice: "size", pair: "C_vs_A" };
+const S = { page: "home", sig: firstFund, w: "EW", slice: "size", pair: "C_vs_A", probe: null };
 
 // ---------- helpers ----------
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -148,8 +190,8 @@ const lineTrace = (x, y, a, hov) => ({ x, y, name: ARM[a].name, mode: "lines", l
 
 // ---------- pages ----------
 const P = {};
-P.experiment = () => `<div class="prose">${banner()}<h1>Do stock backtests know the future?</h1>
-  <p class="lead">A test of look-ahead bias in ${D.meta.months} months of US stock data.</p>${D.experiment}</div>`;
+P.experiment = () => `<div class="prose">${banner()}<h1>Clock 1: does the data know the future?</h1>
+  <p class="lead">A test of data look-ahead bias in ${D.meta.months} months of US stock data.</p>${D.experiment}</div>`;
 
 P.overview = () => {
   const cols = [["signal", "Signal"], ["mean_ic_A", "IC A"], ["mean_ic_B", "IC B"], ["mean_ic_C", "IC C"],
@@ -242,7 +284,135 @@ P.slices.after = () => { const x = D.per_signal[S.sig].slices[S.slice]; if (!x) 
     hovertemplate: "%{x}: %{y:.4f}<extra>" + e + "</extra>" })), layout(`${S.sig}: bias in mean IC by ${S.slice}`, { barmode: "relative", hovermode: "closest" }));
 };
 
-P.clock2 = () => `<div class="prose"><h1>Clock 2: what the model already knew (planned)</h1>${D.clock2}</div>`;
+// ---------- home: the two clocks side by side ----------
+// One picture per clock: the same timeline and decision date t, and what leaks back to t.
+function clockSvg(which) {
+  const common = `
+    <defs><marker id="ah-${which}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="s-bad"/></marker>
+      <marker id="tl-${which}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" class="s-ink2"/></marker></defs>
+    <rect x="170" y="30" width="215" height="150" rx="6" class="s-bad" opacity=".08"/>
+    <text x="378" y="172" text-anchor="end" font-size="12" class="s-bad">after t: unknown at the time</text>
+    <line x1="18" y1="110" x2="384" y2="110" stroke-width="1.5" class="s-line" marker-end="url(#tl-${which})"/>
+    <text x="22" y="100" font-size="12" class="s-ink2">time →</text>
+    <line x1="170" y1="30" x2="170" y2="180" stroke-width="2" stroke-dasharray="5 4" class="s-accl"/>
+    <text x="170" y="22" text-anchor="middle" font-size="13" font-weight="700" class="s-acc">decision date t</text>`;
+  if (which === "data") return `<svg viewBox="0 0 400 190" role="img"
+    aria-label="Timeline: a company's earnings are published after the decision date and revised later; a naive backtest uses the revised number at the decision date.">
+    ${common}
+    <circle cx="80" cy="110" r="5" class="s-ink2"/><text x="80" y="132" text-anchor="middle" font-size="12" class="s-ink2">quarter ends</text>
+    <circle cx="235" cy="110" r="5" class="s-ink"/><text x="235" y="132" text-anchor="middle" font-size="12" class="s-ink">earnings published</text>
+    <circle cx="340" cy="110" r="5" class="s-bad"/><text x="340" y="150" text-anchor="middle" font-size="12" class="s-bad">later revised</text>
+    <path d="M340,103 C322,58 200,58 176,102" fill="none" stroke-width="2" class="s-badl" marker-end="url(#ah-${which})"/>
+    <text x="182" y="52" font-size="12" font-weight="600" class="s-bad">naive backtest uses it here</text>
+  </svg>`;
+  return `<svg viewBox="0 0 400 190" role="img"
+    aria-label="Timeline: a language model trained on text from after the decision date already knows what happened next.">
+    ${common}
+    <circle cx="240" cy="110" r="5" class="s-ink"/><text x="240" y="128" text-anchor="middle" font-size="12" class="s-ink">what happened next</text>
+    <rect x="18" y="138" width="152" height="12" rx="3" class="s-acc" opacity=".55"/>
+    <rect x="170" y="138" width="170" height="12" rx="3" class="s-bad" opacity=".55"/>
+    <text x="18" y="132" font-size="12" class="s-ink2">model's training text</text>
+    <path d="M330,137 C330,58 214,58 176,102" fill="none" stroke-width="2" class="s-badl" marker-end="url(#ah-${which})"/>
+    <text x="182" y="52" font-size="12" font-weight="600" class="s-bad">the model already read it</text>
+  </svg>`;
+}
+P.home = () => `<div class="prose"><h1>Two clocks: can a backtest see the future?</h1>${D.home}</div>
+  <div class="clocks">
+    <div class="clock"><h2>Clock 1 · Data look-ahead</h2><p class="q">When did this number become knowable?</p>
+      ${clockSvg("data")}
+      <p>A company reports its quarterly earnings weeks after the quarter ends, and may revise them
+        a year later. A naive backtest uses the final, revised number as if it had been known on the decision date.</p>
+      <p class="fix"><b>Fix:</b> point-in-time data. Use each number only from the day it was published, in the version published then.</p>
+      <div class="go"><a href="#experiment">Clock 1 study: ${D.meta.months} months of US stock data →</a></div></div>
+    <div class="clock"><h2>Clock 2 · Model look-ahead</h2><p class="q">What had the model already read?</p>
+      ${clockSvg("model")}
+      <p>A language model trained on text up to 2024 is asked to judge news from 2019. It has already
+        read what happened next, such as the 2020 crash, so its "prediction" is really memory.</p>
+      <p class="fix"><b>Fix:</b> a model whose knowledge stops at the decision date: <code>model.as_of(t)</code>.
+        Building one that works for any date is an open research problem.</p>
+      <div class="go"><a href="#c2exp">Clock 2 research: one model, many cutoffs →</a></div></div>
+  </div>
+  <div class="prose"><h2>Side by side</h2>${D.home_table}
+  <p>A backtest that uses an LLM has to stop <i>both</i> clocks at <i>t</i>: perfect point-in-time data does not help if
+  the model reading it already knows the outcome.</p></div>`;
+
+// ---------- Clock 2: model look-ahead ----------
+const KIND = { new: ["New facts", "--accent"], tempting: ["Tempting (guessable)", "--warn"], flip: ["Flip (answer changed)", "#6250d6"], control: ["Controls (known before 2021)", "--muted"] };
+const kindColor = k => KIND[k][1].startsWith("--") ? css(KIND[k][1]) : KIND[k][1];
+function ladder() {
+  const R = D.clock2_results; const years = R ? R.run.years : [2021, 2022, 2023, 2024]; const base = R ? R.run.base_year : 2020;
+  const rows = [base, ...years].map(t => `<div class="row"><div class="lab">as_of(${t})</div><div class="blocks">
+    <div class="b base">Pythia · to ${base}</div>${years.map(y => y <= t ? `<div class="b d">+Δ${y}</div>` : `<div class="b off">not read</div>`).join("")}</div></div>`).join("");
+  return `<div class="card"><div class="ladder">${rows}</div>${explain("Each row is one setting of the clock. <b>Δ2022</b> is trained only on 2022 news, on top of the rows above it, and later deltas are simply left off. The model at <code>as_of(2022)</code> has never been trained on anything from 2023 or 2024.")}</div>`;
+}
+P.c2exp = () => `<div class="prose"><h1>Clock 2: does the model know the future?</h1>
+  <p class="lead">Making one language model behave as if it were trained only up to any chosen date.</p>
+  ${D.clock2}${ladder()}${D.clock2_test}<p><a href="#c2results">See the results →</a></p></div>`;
+
+P.c2results = () => {
+  const R = D.clock2_results;
+  if (!R) return `<h1>Clock 2 results</h1><p>No model-clock results in this build.</p>`;
+  if (S.probe === null) S.probe = (R.probes.find(p => p.answer === "Omicron") || R.probes[0]).id;
+  const opts = R.probes.map(p => `<option value="${p.id}" ${p.id === S.probe ? "selected" : ""}>${p.year}-${String(p.month).padStart(2, "0")} · ${p.kind} · ${p.answer}</option>`).join("");
+  const p = R.probes.find(x => x.id === S.probe);
+  const T = D.clock2_take;
+  return `<h1>Clock 2 results: does knowledge arrive on schedule?</h1>
+    <p class="lead">Experiment 1: Pythia-410M + one LoRA delta per year, ${R.probes.length} dated fact probes (one training run, seed ${R.run.seed}).</p>
+    ${card("c2event", T.event, T.event_more, 420)}
+    <div class="card"><div class="controls"><label>Fact <select id="probeSel">${opts}</select></label></div>
+      <p style="margin:0 0 4px"><i>"${p.prompt} <b>${p.answer}</b>"</i></p>
+      <div id="c2probe" class="chart" style="height:320px"></div>${explain(T.probe)}</div>
+    <div class="prose">${D.clock2_findings}</div>
+    ${card("c2heat", T.heat, "", 150 + 19 * R.probes.length)}`;
+};
+P.c2results.after = () => {
+  const R = D.clock2_results; if (!R) return;
+  const ps = $("#probeSel"); if (ps) ps.onchange = e => { S.probe = Number(e.target.value); render(); };
+  const A = R.as_of, ink = css("--ink"), grid = css("--grid"), narrow = innerWidth < 600;
+  const dated = R.probes.filter(p => p.kind !== "control");
+  // event study: x = as_of - year the fact became knowable
+  const tr = [];
+  dated.filter(p => p.kind === "new").forEach((p, i) => tr.push({ x: A.map(a => a - p.year), y: p.change, mode: "lines", line: { color: css("--accent"), width: 1 }, opacity: .22,
+    name: "single new facts", legendgroup: "one", showlegend: i === 0, hovertemplate: p.answer + ": %{y:.2f}<extra></extra>" }));
+  for (const k of ["tempting", "new"]) {
+    const acc = {}; dated.filter(p => p.kind === k).forEach(p => A.forEach((a, j) => { (acc[a - p.year] = acc[a - p.year] || []).push(p.change[j]); }));
+    const xs = Object.keys(acc).map(Number).sort((a, b) => a - b);
+    tr.push({ x: xs, y: xs.map(x => acc[x].reduce((s, v) => s + v, 0) / acc[x].length), mode: "lines+markers", name: KIND[k][0] + " (average)",
+      line: { color: kindColor(k), width: 3 }, marker: { size: 8 }, customdata: xs.map(x => acc[x].length), hovertemplate: "%{y:.2f} (average of %{customdata})<extra>" + KIND[k][0] + "</extra>" });
+  }
+  plot("c2event", tr, layout(narrow ? "Score change, lined up on each fact's year" : "Change in score vs the 2020 base, lined up on each fact's year", {
+    hovermode: "closest", showlegend: !narrow,  // on phones the caption names the colours
+    xaxis: { title: { text: narrow ? "years since the fact's year" : "model cutoff minus the fact's year (0 = first model that read that year)" },
+      dtick: 1, zeroline: false, range: [-4.5, 3.5] },
+    yaxis: { title: { text: "score change" }, range: [-3.5, 6] },  // averages matter; big single jumps are clipped
+    shapes: [{ type: "rect", xref: "x", yref: "paper", x0: -4.5, x1: -0.5, y0: 0, y1: 1, fillcolor: css("--bad"), opacity: .07, line: { width: 0 } },
+      { type: "line", xref: "x", yref: "paper", x0: -0.5, x1: -0.5, y0: 0, y1: 1, line: { color: css("--accent"), width: 2, dash: "dash" } }],
+    annotations: narrow ? [] : [{ xref: "x", yref: "paper", x: -2.5, y: .98, text: "before the fact: a leak would rise here", showarrow: false, font: { size: 12, color: css("--bad") } }] }));
+  // one probe
+  const p = R.probes.find(x => x.id === S.probe);
+  const shapes = p.kind === "control" ? [] : [{ type: "rect", xref: "x", yref: "paper", x0: A[0] - .5, x1: p.year - .5, y0: 0, y1: 1, fillcolor: css("--bad"), opacity: .07, line: { width: 0 } }];
+  plot("c2probe", [{ x: A, y: p.change, mode: "lines+markers", name: p.answer, line: { color: kindColor(p.kind), width: 3 }, marker: { size: 9 },
+    customdata: p.margin, hovertemplate: "as_of(%{x}): change %{y:.2f}<br>score %{customdata:.2f}<extra></extra>" }],
+    layout(`${p.answer} (${KIND[p.kind][0].toLowerCase()}, knowable from ${p.year})`, { hovermode: "closest", showlegend: false, shapes,
+      xaxis: { title: { text: "model cutoff: as_of(year)" }, dtick: 1 }, yaxis: { title: { text: "score change vs 2020 base" }, zeroline: true, zerolinecolor: grid } }));
+  // heatmap of every probe
+  const rows = R.probes.slice().sort((a, b) => (a.year - b.year) || (a.month - b.month) || a.kind.localeCompare(b.kind)).reverse();
+  const lab = r => narrow ? `${r.answer.length > 13 ? r.answer.slice(0, 12) + "…" : r.answer} ${String(r.year).slice(2)}` : `${r.answer} · ${r.kind} · ${r.year}-${String(r.month).padStart(2, "0")}`;
+  const AX = A.slice(1).map(String);  // as_of(2020) is the base: its change is 0 by definition
+  plot("c2heat", [
+    { type: "heatmap", z: rows.map(r => r.change.slice(1)), x: AX, y: rows.map(lab), zmid: 0, zmin: -5, zmax: 5, xgap: 2, ygap: 1,
+      colorscale: [[0, "#eb6834"], [.5, css("--panel")], [1, "#2a78d6"]], showscale: !narrow, colorbar: { title: { text: "change" } },
+      hovertemplate: "%{y}<br>as_of(%{x}): change %{z:.2f}<extra></extra>" },
+    { type: "scatter", mode: "markers", x: rows.map(r => r.kind === "control" ? null : String(r.year)), y: rows.map(lab), marker: { size: 7, color: ink, symbol: "circle" },
+      hoverinfo: "skip" }],
+    layout(narrow ? "Every probe" : "Every probe: change vs the 2020 base, by model cutoff", { hovermode: "closest", margin: { l: narrow ? 130 : 250, t: 60 }, showlegend: false,
+      xaxis: { type: "category", side: "top" }, yaxis: { type: "category", tickfont: { size: 11 } } }));
+};
+
+P.c2prior = () => `<div class="prose"><h1>Prior work: one model per year</h1>
+  <p class="lead">How others stop the model clock today, and why that is not yet time travel.</p>${D.clock2_prior}</div>`;
 
 function banner() {
   if (D.meta.run_mode === "SYNTHETIC") return `<div class="banner">Synthetic data with look-ahead planted on purpose: these numbers test the method, not the market.</div>`;
@@ -261,19 +431,27 @@ function sortable(id) {
 
 // ---------- shell ----------
 function render() {
-  $("#nav").innerHTML = PAGES.map(([k, l]) => `<a href="#${k}" class="${k === S.page ? "on" : ""}">${l}</a>`).join("");
+  const g = groupOf(S.page);
+  $("#nav").innerHTML = GROUPS.map(x => `<a href="#${x.pages[0][0]}" class="${x === g ? "on" : ""}">` +
+    (x.num ? `<span class="num">${x.num}</span>Clock ${x.num}<span class="long"> · ${x.label}</span>` : x.label) + "</a>").join("");
+  $("#subnav").innerHTML = g.pages.length > 1
+    ? g.pages.map(([k, l]) => `<a href="#${k}" class="${k === S.page ? "on" : ""}">${l}</a>`).join("") : "";
   $("#main").innerHTML = P[S.page]();
   wire();
   if (P[S.page].after) P[S.page].after();
 }
-function route() { const h = location.hash.slice(1); S.page = PAGES.some(p => p[0] === h) ? h : "experiment"; render(); window.scrollTo(0, 0); }
+function route() {
+  const h = ALIAS[location.hash.slice(1)] || location.hash.slice(1);
+  S.page = PAGES.some(p => p[0] === h) ? h : "home"; render(); window.scrollTo(0, 0);
+}
 window.addEventListener("hashchange", route);
 $("#themeBtn").onclick = () => {
   const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   r.dataset.theme = dark ? "light" : "dark"; render();
 };
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-$("#foot").innerHTML = `Two Clocks · results from ${String(D.meta.first).slice(0, 7)} to ${String(D.meta.last).slice(0, 7)} · built ${D.meta.generated}.
+$("#foot").innerHTML = `Two Clocks · Clock 1 results from ${String(D.meta.first).slice(0, 7)} to ${String(D.meta.last).slice(0, 7)} · built ${D.meta.generated}` +
+  (D.clock2_results ? ` · Clock 2 results exported ${D.clock2_results.run.exported}.` : ".") + `
   Aggregate backtest results only; no company-level data. Charts are interactive: hover for values, drag to zoom, double-click to reset, click a legend item to hide it.`;
 route();
 </script>

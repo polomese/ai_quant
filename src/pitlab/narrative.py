@@ -320,23 +320,167 @@ treated as missing. Price signals use adjusted closes up to the rebalance day.
 """,
 }
 
+HOME = """
+Quant researchers test trading ideas with **backtests**: they replay history and ask how a
+strategy would have done. A backtest is only honest if, at every past date *t*, it uses
+nothing that was unknown at *t*. Using later information is called **look-ahead bias**, and
+it makes strategies look better than they really are.
+
+This project studies two separate ways the future leaks into a backtest. Each has its own
+clock, and each has to be stopped at *t*.
+"""
+
+HOME_TABLE = """
+| | Clock 1: data look-ahead | Clock 2: model look-ahead |
+|---|---|---|
+| **What leaks** | The numbers fed into the strategy | The model's own memory |
+| **Question** | When did this number become knowable? | What had the model already read? |
+| **Example** | Earnings revised in 2016 used for a 2015 decision | A 2024 model "predicting" the 2020 crash from 2019 news |
+| **Standard fix** | Point-in-time data: each number only from the day it was published | Train a separate model for every cutoff date |
+| **Open problem** | Well understood; this study measures how much it matters | No known method makes one model behave as of any date |
+| **Status here** | Full study on real US stock data | Early research: first experiment done, more running |
+"""
+
 CLOCK2 = """
-Clock 1 asks *when* a number became knowable. **Clock 2** asks *what the model already knew*:
-a language model trained on text published after an event can "remember" the outcome, so
-scoring historical news with today's LLM leaks the future into the backtest.
+Clock 1 asks *when* a number became knowable. **Clock 2** asks *what the model already knew*.
+Large language models (LLMs) are increasingly used to read news and filings for trading
+signals. But an LLM trained on text written after an event can "remember" the outcome, so
+scoring historical news with today's LLM leaks the future into the backtest, even when every
+input is perfectly point-in-time.
 
-**Planned experiments** (interfaces in `src/pitlab/clock2/interfaces.py`, no computation yet):
+### The goal
 
-1. **IC discontinuity at the knowledge cutoff** - sentiment IC should drop for news after the
-   model's training cutoff; a jump at the cutoff measures memorisation.
-2. **Model-vintage ladder** - score the same news with models of successive cutoffs; a PIT-honest
-   result uses only the model vintage available at each news date.
-3. **Entity anonymisation** - replace tickers/names/dates with placeholders; the gap between the
-   raw and anonymised IC estimates how much comes from recognising the company and period.
-4. **Memorisation probes** - ask the model to complete post-event facts (returns, headlines);
-   accuracy above chance flags contamination.
+One model with an `as_of(t)` switch that behaves as if it had only ever read text written up
+to date *t*. Today's practice trains a whole separate model for every cutoff year (see
+**Prior work**), which does not scale to a backtest that makes decisions every day for decades.
 
-Each news item is a `NewsItem`; each model is a `DatedScorer` with a `knowledge_cutoff`.
+### Experiment 1 (November 2026): one model, many knowledge cutoffs
+
+**How.** Start from Pythia-410M, an open model whose training data (the Pile) was collected in
+2020 and can be audited. Add one small LoRA "delta" per year, 2021 to 2024. A delta is a set of
+small extra weights that adjusts the model without changing the original. Each delta is
+trained only on that year's news (WMT News Crawl, about 4 million tokens a year), on top of
+the previous year's model.
+
+**Why it cannot leak.** When the 2022 delta is trained, no later delta exists yet, so
+`as_of(t)` has never been updated on text written after *t*. Each delta is 25 MB, against
+about 800 MB for a full copy of the model.
+"""
+
+CLOCK2_TEST = """
+**The test.** 43 dated fact probes, each a sentence the model must complete, such as
+*"In late 2021, the World Health Organization named a new coronavirus variant ..."*.
+The score is how much more likely the model finds the true answer (*Omicron*) than the best
+wrong one (a log-probability gap: +1 means about 2.7 times more likely). Following the rule
+that easy tests prove little, the probes come in four kinds:
+
+- **New**: facts that could not be guessed before their year (Omicron, ChatGPT, FTX).
+- **Tempting**: facts guessable from older knowledge (Russia invading *Ukraine*, after 2014).
+  A model can score well on these without any leak, so they test the test.
+- **Flip**: facts whose answer changed (who is President, who is the UK monarch).
+- **Controls**: facts known before 2021 (Paris chosen for 2024 in 2017), which should not
+  depend on the cutoff at all.
+"""
+
+CLOCK2_RESULTS = """
+### What it shows
+
+- **Knowledge arrives on schedule.** New facts stay flat in every model before their year,
+  then jump. 34 of the 36 dated facts rise when the clock reaches their year.
+- **Late events arrive a year late.** ChatGPT launched on 30 November 2022 and only shows up in
+  the 2023 model; Olaf Scholz (December 2021) and FTX (November 2022) arrive partly a year late.
+  The news is grouped by the year it was collected, so December stories often land in the next
+  year. Late is the safe direction; early would be a leak.
+- **No future knowledge in earlier models.** On held-out news, no `as_of(t)` model does as well
+  on a later year's news as the model that has actually read that year.
+- **Rising scores before a fact's year are not proof of a leak.** Guessable facts drift upward
+  early: "Trump defeated Kamala Harris" already gains +2.7 by 2021, three years before the
+  election, because Harris was in the news as vice president. This model *cannot* have leaked,
+  so the drift must come from prior knowledge. Any test for leakage needs tempting probes and
+  controls to tell the two apart.
+
+### Limits, stated plainly
+
+- Facts whose answer *changed* move the right way but never fully flip: the 2024 model still
+  prefers "Queen Elizabeth" to "King Charles". 4M tokens a year is not enough to overturn a
+  strong old belief.
+- Some facts are never learned (the *Ever Given* blocking the Suez Canal), and some fade as
+  later deltas are added (the January 2021 Capitol riot: +1.8 in 2021, +0.9 by 2024).
+- Controls move a little when their topic is in the news (Paris: +1.2 by 2024).
+- This is one training run of a small model. Differences below about 1 point are noise.
+  Repeat runs with different random seeds, and a run with 4x more text per year, are in
+  progress.
+"""
+
+CLOCK2_TAKES = {
+    "event": (
+        "Every fact lined up on the year it became knowable. **New** facts (blue) stay flat "
+        "until that year, then jump. **Tempting** facts (amber) creep up early from older "
+        "knowledge, which is why they are kept separate."
+    ),
+    "event_more": (
+        "<p>x = model cutoff minus the fact's year: 0 is the first model that has read news from "
+        "the year of the fact. Thin lines are single new facts; thick lines are averages. "
+        "Each point averages the facts that have a model at that offset, so the far left and "
+        "right average fewer facts (the 2021 facts have no models 2 or 3 years before them). "
+        "The axis stops at +6 so the averages are readable; Omicron (+13) and ChatGPT (+9) "
+        "rise above it.</p>"
+    ),
+    "probe": (
+        "Pick any fact. The shaded area is before the fact's year: a leak would show up as a "
+        "rise inside it."
+    ),
+    "heat": (
+        "All 43 probes. Blue = the model moved toward the true answer compared with the 2020 base; "
+        "the dot marks the year each fact became knowable."
+    ),
+}
+
+CLOCK2_PRIOR = """
+### One model per cutoff: today's approach
+
+The careful way to get a model that knows nothing after date *t* is to train it only on text
+written before *t*. Several research groups have done this, building a separate model for
+each cutoff year:
+
+| Work | Models | Cutoffs |
+|---|---|---|
+| **ChronoGPT**, He, Lv, Manela & Wu (2025), *Chronologically Consistent Large Language Models* | 26 models of 1.5B parameters | Every year-end, 1999 to 2024 |
+| **DatedGPT**, Yan et al. (2026) | 12 models of 1.3B parameters | Every year, 2013 to 2024 |
+| **Time Machine GPT (TiMaGPT)**, Drinkall et al. (2024) | GPT-2-small sized models | Yearly |
+
+ChronoGPT in particular is valuable work: it shows that a model with a guaranteed cutoff can
+still be useful for reading financial news, and its yearly models are freely available. This project uses them as
+the **ground truth** that future experiments are judged against.
+
+### Why one model per cutoff limits time travel
+
+These limits come from the method itself, not from how carefully it was done. Training only on
+text written before *t* is the only way known to *guarantee* a cutoff, and so far that has
+meant a new full model for every date.
+
+- **Cost grows with every cutoff.** Each extra date means another full model. Yearly is the
+  finest published; a backtest that trades daily for 25 years would need thousands of models.
+- **A coarse clock is stale or leaky.** With year-end models, a decision in July 2015 must use
+  the 2014 model (six months out of date) or the 2015 model (six months of the future).
+- **It only works for models you train yourself.** It cannot be applied to an existing model
+  whose training data cannot be audited, which includes almost every strong modern LLM.
+
+### What this research tries instead
+
+As far as I can find, there is no published method that takes **one** model and sets its
+knowledge to an arbitrary date, or that makes a model which already knows the future reliably
+forget it. That open problem is what Clock 2 targets:
+
+1. **Forward (Experiment 1, done):** one base model plus small yearly deltas, switched with
+   `as_of(t)`. It keeps the guarantee of retraining (no training on text after *t*) at 25 MB per
+   year instead of a new model. The building blocks (LoRA adapters) already exist; what is new
+   is using them as a clock, and a test that tries to catch leaks.
+2. **Reverse (next):** start from a model that already knows the future and remove that
+   knowledge, judged against ChronoGPT's vintages and against the forward-built `as_of(t)`.
+3. **Finer clocks:** monthly or daily deltas, and what they cost to store and switch.
+4. **Backtest tie-in:** score dated news with `as_of(t)` and with a leaky model, and measure the
+   look-ahead bias in returns, as Clock 1 does for data.
 """
 
 SIGNALS_SHORT = (

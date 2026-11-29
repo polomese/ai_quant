@@ -237,9 +237,33 @@ def build_payload(T: dict[str, pl.DataFrame], meta: dict[str, Any], signals: lis
         },
         "more": more,
         "experiment": _html(nv.experiment_md(T, meta)),
-        "clock2": _html(nv.CLOCK2),
+        **clock2_payload(),
         "per_signal": per_sig,
         "heat": heat,
+    }
+
+
+CLOCK2_RESULTS = Path(__file__).parent / "clock2" / "experiment1_results.json"
+
+
+def clock2_payload() -> dict[str, Any]:
+    """Home page and Clock 2 (model look-ahead) content.
+
+    Independent of the Clock 1 run: the numbers come from the model-clock experiment, exported
+    as aggregate results (probe scores, perplexities) to ``clock2/experiment1_results.json``.
+    """
+    results = json.loads(CLOCK2_RESULTS.read_text()) if CLOCK2_RESULTS.exists() else None
+    return {
+        "home": _html(nv.HOME),
+        "home_table": _html(nv.HOME_TABLE),
+        "clock2": _html(nv.CLOCK2),
+        "clock2_test": _html(nv.CLOCK2_TEST),
+        "clock2_findings": _html(nv.CLOCK2_RESULTS),
+        "clock2_take": {
+            k: _inline(v) if not k.endswith("_more") else v for k, v in nv.CLOCK2_TAKES.items()
+        },
+        "clock2_prior": _html(nv.CLOCK2_PRIOR),
+        "clock2_results": results,
     }
 
 
