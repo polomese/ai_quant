@@ -315,7 +315,7 @@ function clockSvg(which) {
     <rect x="170" y="138" width="170" height="12" rx="3" class="s-bad" opacity=".55"/>
     <text x="18" y="132" font-size="12" class="s-ink2">model's training text</text>
     <path d="M330,137 C330,58 214,58 176,102" fill="none" stroke-width="2" class="s-badl" marker-end="url(#ah-${which})"/>
-    <text x="182" y="52" font-size="12" font-weight="600" class="s-bad">the model already read it</text>
+    <text x="182" y="52" font-size="12" font-weight="600" class="s-bad">built from text written after t</text>
   </svg>`;
 }
 P.home = () => `<div class="prose"><h1>Two clocks: can a backtest see the future?</h1>${D.home}</div>
@@ -326,12 +326,15 @@ P.home = () => `<div class="prose"><h1>Two clocks: can a backtest see the future
         a year later. A naive backtest uses the final, revised number as if it had been known on the decision date.</p>
       <p class="fix"><b>Fix:</b> point-in-time data. Use each number only from the day it was published, in the version published then.</p>
       <div class="go"><a href="#experiment">Clock 1 study: ${D.meta.months} months of US stock data →</a></div></div>
-    <div class="clock"><h2>Clock 2 · Model look-ahead</h2><p class="q">What had the model already read?</p>
+    <div class="clock"><h2>Clock 2 · Model look-ahead</h2><p class="q">Could this model have existed on the decision date?</p>
       ${clockSvg("model")}
-      <p>A language model trained on text up to 2024 is asked to judge news from 2019. It has already
-        read what happened next, such as the 2020 crash, so its "prediction" is really memory.</p>
-      <p class="fix"><b>Fix:</b> a model whose knowledge stops at the decision date: <code>model.as_of(t)</code>.
-        Building one that works for any date is an open research problem.</p>
+      <p>A model trained on text up to 2026 could not have been used on 1 January 2019: most of what
+        it learned had not been written yet. A backtest that uses it is replaying a past that never existed.</p>
+      <p>The practical symptom is memory: the model may simply recall what happened next, such as the 2020
+        crash, so its "prediction" is hindsight. But even a model that recalled nothing would still be one
+        that could not have existed then.</p>
+      <p class="fix"><b>Fix:</b> a model that could have been built on the decision date, trained only on text
+        written before it: <code>model.as_of(t)</code>. Making one model that works for any date is an open research problem.</p>
       <div class="go"><a href="#c2exp">Clock 2 research: one model, many cutoffs →</a></div></div>
   </div>
   <div class="prose"><h2>Side by side</h2>${D.home_table}

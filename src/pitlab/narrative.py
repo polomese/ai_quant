@@ -333,25 +333,51 @@ clock, and each has to be stopped at *t*.
 HOME_TABLE = """
 | | Clock 1: data look-ahead | Clock 2: model look-ahead |
 |---|---|---|
-| **What leaks** | The numbers fed into the strategy | The model's own memory |
-| **Question** | When did this number become knowable? | What had the model already read? |
-| **Example** | Earnings revised in 2016 used for a 2015 decision | A 2024 model "predicting" the 2020 crash from 2019 news |
+| **What leaks** | The numbers fed into the strategy | The model itself, built from text written after *t* |
+| **Question** | When did this number become knowable? | Could this model have existed at *t*? |
+| **Example** | Earnings revised in 2016 used for a 2015 decision | A model trained on text up to 2026 making decisions on 1 January 2019 |
+| **Practical symptom** | The strategy trades on numbers nobody had yet | The model remembers what happened next (the 2020 crash) |
 | **Standard fix** | Point-in-time data: each number only from the day it was published | Train a separate model for every cutoff date |
 | **Open problem** | Well understood; this study measures how much it matters | No known method makes one model behave as of any date |
 | **Status here** | Full study on real US stock data | Early research: first experiment done, more running |
 """
 
 CLOCK2 = """
-Clock 1 asks *when* a number became knowable. **Clock 2** asks *what the model already knew*.
-Large language models (LLMs) are increasingly used to read news and filings for trading
-signals. But an LLM trained on text written after an event can "remember" the outcome, so
-scoring historical news with today's LLM leaks the future into the backtest, even when every
-input is perfectly point-in-time.
+Clock 1 asks *when a number became knowable*. **Clock 2** asks *whether the model could have
+existed*. Large language models (LLMs) are increasingly used to read news and filings for
+trading signals, and that brings a second clock into every backtest.
+
+### The principle: the model must be one that could have existed
+
+A backtest is believable only if every decision it replays could actually have been made on
+that date, with what existed on that date. That rule covers the model as much as the data.
+
+A model trained on text up to 2026 did not exist on 1 January 2019, and could not have: most of
+the text it learned from had not yet been written. A backtest that uses it there is not a
+slightly optimistic replay of the past. It is a replay of a past that never happened, so its
+result does not measure anything a trader could have done. The error is not a quantity that
+might be large or small; like 1 ÷ 0, the result is *undefined*, not merely too big.
+
+### The symptom: the model remembers
+
+The obvious, practical consequence is memory. A model that has read about the 2020 crash, a
+merger or an earnings miss can recall the outcome, and its "prediction" becomes hindsight.
+Memory is real and can be measured, and most work on this problem tries to measure or reduce it.
+But it is the symptom, not the cause: a model that showed no detectable memory on any test
+would still be a model that could not have existed on the decision date.
+
+So the goal is not a model that remembers *less* of the future. It is a model that is, as far as
+anyone can check, the same as one that **could have been built at *t***: trained only on text
+written before *t*.
+
+One honest boundary: like every backtest, including Clock 1, this one applies today's methods
+(the transformer architecture, modern training recipes) to old information. The rule here is
+about information: nothing the model learned may come from after *t*.
 
 ### The goal
 
-One model with an `as_of(t)` switch that behaves as if it had only ever read text written up
-to date *t*. Today's practice trains a whole separate model for every cutoff year (see
+One model with an `as_of(t)` switch that turns it into a model that could have existed on
+date *t*: one that has only ever read text written up to *t*. Today's practice trains a whole separate model for every cutoff year (see
 **Prior work**), which does not scale to a backtest that makes decisions every day for decades.
 
 ### Experiment 1 (November 2026): one model, many knowledge cutoffs
