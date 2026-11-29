@@ -320,26 +320,26 @@ function clockSvg(which) {
 }
 P.home = () => `<div class="prose"><h1>Two clocks: can a backtest see the future?</h1>${D.home}</div>
   <div class="clocks">
-    <div class="clock"><h2>Clock 1 · Data look-ahead</h2><p class="q">When did this number become knowable?</p>
+    <div class="clock"><h2>Clock 1 · Data look-ahead</h2><p class="q">Was this number available yet?</p>
       ${clockSvg("data")}
       <p>A company reports its quarterly earnings weeks after the quarter ends, and may revise them
         a year later. A naive backtest uses the final, revised number as if it had been known on the decision date.</p>
       <p class="fix"><b>Fix:</b> point-in-time data. Use each number only from the day it was published, in the version published then.</p>
       <div class="go"><a href="#experiment">Clock 1 study: ${D.meta.months} months of US stock data →</a></div></div>
-    <div class="clock"><h2>Clock 2 · Model look-ahead</h2><p class="q">Could this model have existed on the decision date?</p>
+    <div class="clock"><h2>Clock 2 · Model look-ahead</h2><p class="q">Was this model trained only on what was available yet?</p>
       ${clockSvg("model")}
-      <p>A model trained on text up to 2026 could not have been used on 1 January 2019: most of what
-        it learned had not been written yet. A backtest that uses it is replaying a past that never existed.</p>
+      <p>In an AI strategy the language model is an input, just like the data. A model trained on text
+        up to 2026 is not a point-in-time input on 1 January 2019: it learned from news that had not been written yet.</p>
       <p>The practical symptom is memory: the model may simply recall what happened next, such as the 2020
-        crash, so its "prediction" is hindsight. But even a model that recalled nothing would still be one
-        that could not have existed then.</p>
-      <p class="fix"><b>Fix:</b> a model that could have been built on the decision date, trained only on text
-        written before it: <code>model.as_of(t)</code>. Making one model that works for any date is an open research problem.</p>
+        crash, so its "prediction" is hindsight. But even a model that recalled nothing would still not be a
+        point-in-time input.</p>
+      <p class="fix"><b>Fix:</b> a point-in-time model, trained only on text available at the decision date:
+        <code>model.as_of(t)</code>. Making one model that works for any date is an open research problem.</p>
       <div class="go"><a href="#c2exp">Clock 2 research: one model, many cutoffs →</a></div></div>
   </div>
   <div class="prose"><h2>Side by side</h2>${D.home_table}
-  <p>A backtest that uses an LLM has to stop <i>both</i> clocks at <i>t</i>: perfect point-in-time data does not help if
-  the model reading it already knows the outcome.</p></div>`;
+  <p>A backtest of an AI strategy has to stop <i>both</i> clocks at <i>t</i>: perfect point-in-time data does not help if
+  the model reading it was trained on the future.</p></div>`;
 
 // ---------- Clock 2: model look-ahead ----------
 const KIND = { new: ["New facts", "--accent"], tempting: ["Tempting (guessable)", "--warn"], flip: ["Flip (answer changed)", "#6250d6"], control: ["Controls (known before 2021)", "--muted"] };
