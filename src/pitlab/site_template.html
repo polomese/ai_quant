@@ -242,7 +242,7 @@ P.slices.after = () => { const x = D.per_signal[S.sig].slices[S.slice]; if (!x) 
     hovertemplate: "%{x}: %{y:.4f}<extra>" + e + "</extra>" })), layout(`${S.sig}: bias in mean IC by ${S.slice}`, { barmode: "relative", hovermode: "closest" }));
 };
 
-P.clock2 = () => `<div class="prose"><h1>Clock 2: what the model already knew (planned)</h1>${D.clock2}</div>`;
+P.clock2 = () => `<div class="prose"><h1>Clock 2: what the model already knew</h1>${D.clock2}</div>`;
 
 function banner() {
   if (D.meta.run_mode === "SYNTHETIC") return `<div class="banner">Synthetic data with look-ahead planted on purpose: these numbers test the method, not the market.</div>`;

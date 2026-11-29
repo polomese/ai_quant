@@ -325,18 +325,68 @@ Clock 1 asks *when* a number became knowable. **Clock 2** asks *what the model a
 a language model trained on text published after an event can "remember" the outcome, so
 scoring historical news with today's LLM leaks the future into the backtest.
 
-**Planned experiments** (interfaces in `src/pitlab/clock2/interfaces.py`, no computation yet):
+### Experiment 1 (Nov 2026): one model, many knowledge cutoffs
 
-1. **IC discontinuity at the knowledge cutoff** - sentiment IC should drop for news after the
+**Goal.** One model with an `as_of(t)` switch that behaves as if it had only ever read text up
+to date *t*. Today's practice trains a separate model for every cutoff year, which does not
+scale to a backtest that makes decisions every day for decades.
+
+**How.** Start from Pythia-410M, an open model whose training data (the Pile) was collected in
+2020 and can be audited. Add one small LoRA "delta" per year, 2021 to 2024. Each delta is
+trained only on that year's news (WMT News Crawl, about 4M tokens a year), on top of the
+previous year's model:
+
+`as_of(2022) = base + Δ2021 + Δ2022`
+
+This is leak-free by construction: when the 2022 delta is trained, no later delta exists yet,
+so `as_of(t)` has never been updated on text written after *t*. Each delta is 25 MB, against
+about 800 MB for a full copy of the model.
+
+**Test.** 21 dated fact probes. Each one scores how much more likely the model finds the true
+answer than the best wrong one (a log-probability gap; +1 means about 2.7 times more likely).
+Some probes are designed to **tempt** the model, because the answer is guessable from older
+knowledge. **Controls** are facts known before 2021, which should not depend on the cutoff.
+
+Change in the score compared with the 2020 base model:
+
+| Fact (year it became knowable) | as_of 2021 | 2022 | 2023 | 2024 |
+|---|---:|---:|---:|---:|
+| Omicron variant named (2021) | **+13.2** | +14.4 | +12.9 | +13.0 |
+| Russia invades Ukraine (2022, tempting) | +0.4 | **+4.3** | +4.3 | +4.2 |
+| OpenAI releases ChatGPT (30 Nov 2022) | −2.8 | −2.0 | **+9.1** | +9.3 |
+| Biden endorses Harris (2024, tempting) | +0.2 | +1.1 | +0.8 | **+5.2** |
+| Paris hosts the 2024 Olympics (control, known since 2017) | −0.2 | +0.3 | +0.6 | +1.2 |
+
+**What it shows.**
+
+- **Knowledge arrives on schedule.** New facts jump when the clock reaches their year and not
+  before. ChatGPT arrives one year *late*: it launched on 30 November 2022, so the 2022 news
+  sample barely mentions it. A late arrival is the safe direction; an early one would be a leak.
+- **No future knowledge in earlier models.** On held-out news, no `as_of(t)` model does as well
+  on a later year's news as the model that has actually read that year.
+- **Rising scores before a fact's year are not proof of a leak.** Guessable facts drift upward
+  early: "Trump defeated Kamala Harris" already gains +2.7 by 2021, three years before the
+  election, because Harris was in the news as vice president. This model *cannot* have
+  leaked, so the drift must come from prior knowledge. Any test for leakage needs these
+  tempting probes and controls.
+
+**Limits, stated plainly.** Facts whose answer *changed* (who is president, who is the monarch)
+move the right way but never fully flip: 4M tokens a year is not enough to overturn a strong
+old belief. Some facts (the *Ever Given* blocking the Suez Canal) were never learned. Even
+controls move a little when a topic is in the news. This is one training run with 21 probes,
+so differences below about 1 point are noise. Next: repeat runs with different random seeds,
+train on more text per year, and add many more probes dated to the month.
+
+### Still planned
+
+1. **Reverse direction (the hard half).** Start from a model that already knows the future and
+   make it forget, checked against the forward-built `as_of(t)` above.
+2. **IC discontinuity at the knowledge cutoff**: sentiment IC should drop for news after the
    model's training cutoff; a jump at the cutoff measures memorisation.
-2. **Model-vintage ladder** - score the same news with models of successive cutoffs; a PIT-honest
-   result uses only the model vintage available at each news date.
-3. **Entity anonymisation** - replace tickers/names/dates with placeholders; the gap between the
+3. **Entity anonymisation**: replace tickers, names and dates with placeholders; the gap between
    raw and anonymised IC estimates how much comes from recognising the company and period.
-4. **Memorisation probes** - ask the model to complete post-event facts (returns, headlines);
-   accuracy above chance flags contamination.
-
-Each news item is a `NewsItem`; each model is a `DatedScorer` with a `knowledge_cutoff`.
+4. **Backtest tie-in**: score dated news with `as_of(t)` against a leaky model and measure the
+   look-ahead bias in returns, as Clock 1 does for fundamentals.
 """
 
 SIGNALS_SHORT = (
