@@ -31,7 +31,11 @@ body { margin: 0; background: var(--bg); color: var(--ink);
 header { border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 6px; }
-.brand { font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+.brand { font-weight: 700; font-size: 17px; letter-spacing: -.01em; color: var(--ink); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.brand:hover .bname { color: var(--accent); }
+.brand svg, nav.main svg { width: 18px; height: 18px; flex: none; }
+nav.main a.home { display: inline-flex; align-items: center; gap: 6px; }
 .brand small { font-weight: 400; color: var(--muted); margin-left: 8px; }
 nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 nav::-webkit-scrollbar { display: none; }
@@ -78,11 +82,40 @@ nav.main a .num { display: inline-block; min-width: 20px; height: 20px; line-hei
   font-size: 12px; font-weight: 700; margin-right: 6px; background: var(--chip); color: var(--ink2); }
 nav.main a.on .num { background: var(--accent); color: #fff; }
 @media (max-width: 600px) { nav.main a .long { display: none; } nav.main a { padding: 8px 10px 9px; } }
-nav.sub { border-top: 1px solid var(--line); }
-nav.sub:empty { display: none; }
-/* phones: let the sub-pages wrap onto two lines instead of hiding off-screen */
-@media (max-width: 600px) { nav.sub { flex-wrap: wrap; overflow-x: visible; } nav.sub a { padding: 6px 8px; } }
-nav.sub a { font-size: 13px; padding: 6px 10px; }
+/* layout: a side menu for each clock's pages (none on the home page) */
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; }
+.layout.noside { grid-template-columns: minmax(0, 1fr); }
+.layout.noside #side { display: none; }
+#main { min-width: 0; }
+#side { position: sticky; top: 104px; align-self: start; padding-top: 20px; max-height: calc(100vh - 110px); overflow-y: auto; }
+.side-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; margin: 0 0 10px; }
+.side-title .num { display: inline-block; min-width: 22px; height: 22px; line-height: 22px; border-radius: 50%;
+  text-align: center; font-size: 12px; background: var(--accent); color: #fff; }
+.side-title small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.side-list { display: flex; flex-direction: column; gap: 2px; border-left: 2px solid var(--line); }
+.side-list a { display: flex; gap: 10px; align-items: baseline; padding: 7px 12px; margin-left: -2px; border-left: 3px solid transparent;
+  color: var(--ink2); text-decoration: none; font-size: 14px; border-radius: 0 8px 8px 0; }
+.side-list a .i { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; min-width: 14px; }
+.side-list a:hover { background: var(--chip); color: var(--ink); }
+.side-list a, .side-list a.on { border-bottom: 0; }  /* the top tabs' underline does not belong here */
+.side-list a.on { border-left-color: var(--accent); background: var(--chip); color: var(--ink); font-weight: 650; }
+.side-list a.on .i { color: var(--accent); }
+/* next / previous page buttons at the end of every clock page */
+.pager { display: flex; justify-content: space-between; align-items: stretch; gap: 12px; margin: 28px 0 8px; flex-wrap: wrap; }
+.pager a { flex: 1 1 220px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; margin: 0;
+  border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 14px; text-decoration: none; color: var(--ink); }
+.pager a small { color: var(--muted); font-size: 12px; }
+.pager a.pg-next { align-items: flex-end; text-align: right; border: 2px solid var(--accent); font-weight: 600; }
+.pager a:hover { background: var(--chip); }
+/* tablets and phones: the side menu becomes a block of clear buttons above the page */
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  #side { position: static; max-height: none; padding-top: 14px; }
+  .side-list { flex-direction: row; flex-wrap: wrap; gap: 6px; border-left: 0; }
+  .side-list a { margin: 0; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; background: var(--panel); }
+  .side-list a .i { display: none; }
+  .side-list a.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+}
 /* home page */
 .clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0; }
 @media (max-width: 860px) { .clocks { grid-template-columns: 1fr; } }
@@ -127,20 +160,21 @@ a { color: var(--accent); }
 <header>
   <div class="wrap">
     <div class="top">
-      <div class="brand">Two Clocks<small>Do stock backtests know the future?</small></div>
+      <a class="brand" href="#home" title="Home"><span class="bname">Two Clocks</span><small>Do stock backtests know the future?</small></a>
       <button class="theme" id="themeBtn" aria-label="Toggle dark mode">Theme</button>
     </div>
     <nav id="nav" class="main"></nav>
-    <nav id="subnav" class="sub"></nav>
   </div>
 </header>
-<main class="wrap" id="main"></main>
+<div class="wrap layout" id="layout"><aside id="side" aria-label="Pages in this section"></aside><main id="main"></main></div>
 <footer class="wrap" id="foot"></footer>
 
 <script>/*__PLOTLY__*/</script>
 <script id="payload" type="application/json">__PAYLOAD__</script>
 <script>
 "use strict";
+const HOUSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg>`;
+document.querySelector(".brand").insertAdjacentHTML("afterbegin", HOUSE);
 const D = JSON.parse(document.getElementById("payload").textContent);
 const ARM = { A: { name: "A naive", color: "#eb6834" }, B: { name: "B timing-fixed", color: "#1baf7a" }, C: { name: "C true PIT", color: "#2a78d6" } };
 const EFF = { timing: "#6250d6", revision: "#eda100" };
@@ -545,13 +579,23 @@ function sortable(id) {
 // ---------- shell ----------
 function render() {
   const g = groupOf(S.page);
-  $("#nav").innerHTML = GROUPS.map(x => `<a href="#${x.pages[0][0]}" class="${x === g ? "on" : ""}">` +
-    (x.num ? `<span class="num">${x.num}</span>Clock ${x.num}<span class="long"> · ${x.label}</span>` : x.label) + "</a>").join("");
-  $("#subnav").innerHTML = g.pages.length > 1
-    ? g.pages.map(([k, l]) => `<a href="#${k}" class="${k === S.page ? "on" : ""}">${l}</a>`).join("") : "";
-  $("#main").innerHTML = P[S.page]();
+  $("#nav").innerHTML = GROUPS.map(x => `<a href="#${x.pages[0][0]}" class="${x === g ? "on" : ""}${x.num ? "" : " home"}">` +
+    (x.num ? `<span class="num">${x.num}</span>Clock ${x.num}<span class="long"> · ${x.label}</span>` : HOUSE + "Home") + "</a>").join("");
+  const multi = g.pages.length > 1;
+  $("#layout").classList.toggle("noside", !multi);
+  $("#side").innerHTML = multi ? `<div class="side-title"><span class="num">${g.num}</span><span>Clock ${g.num}<small>${g.label}</small></span></div>
+    <nav class="side-list">${g.pages.map(([k, l], i) => `<a href="#${k}" class="${k === S.page ? "on" : ""}"><span class="i">${i + 1}</span>${l}</a>`).join("")}</nav>` : "";
+  $("#main").innerHTML = P[S.page]() + (multi ? pager(g) : "");
   wire();
   if (P[S.page].after) P[S.page].after();
+}
+// "Previous / Next" at the bottom of each clock page, so readers are led through the section
+function pager(g) {
+  const i = g.pages.findIndex(p => p[0] === S.page), prev = g.pages[i - 1], next = g.pages[i + 1];
+  const other = GROUPS.find(x => x.num && x !== g);
+  const nxt = next ? `<a class="pg-next" href="#${next[0]}"><small>Next</small>${next[1]} →</a>`
+    : `<a class="pg-next" href="#${other.pages[0][0]}"><small>Next section</small>Clock ${other.num}: ${other.label} →</a>`;
+  return `<div class="pager">${prev ? `<a href="#${prev[0]}"><small>Previous</small>← ${prev[1]}</a>` : `<a href="#home"><small>Back to</small>← Home</a>`}${nxt}</div>`;
 }
 function route() {
   const h = ALIAS[location.hash.slice(1)] || location.hash.slice(1);
