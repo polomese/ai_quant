@@ -80,6 +80,8 @@ nav.main a.on .num { background: var(--accent); color: #fff; }
 @media (max-width: 600px) { nav.main a .long { display: none; } nav.main a { padding: 8px 10px 9px; } }
 nav.sub { border-top: 1px solid var(--line); }
 nav.sub:empty { display: none; }
+/* phones: let the sub-pages wrap onto two lines instead of hiding off-screen */
+@media (max-width: 600px) { nav.sub { flex-wrap: wrap; overflow-x: visible; } nav.sub a { padding: 6px 8px; } }
 nav.sub a { font-size: 13px; padding: 6px 10px; }
 /* home page */
 .clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0; }
@@ -162,7 +164,11 @@ const S = { page: "home", sig: firstFund, w: "EW", slice: "size", pair: "C_vs_A"
 // ---------- helpers ----------
 const $ = (sel, el = document) => el.querySelector(sel);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const fmt = (v, d = 3) => (v === null || v === undefined) ? "–" : Number(v).toFixed(d);
+const fmt = (v, d = 3) => {
+  if (v === null || v === undefined) return "–";
+  const t = Number(v).toFixed(d);
+  return /^-0\.?0*$/.test(t) ? t.slice(1) : t;  // no "-0.000" for tiny negatives
+};
 function explain(short, more) {
   return `<div class="take">${short}</div>` + (more ? `<details><summary>More</summary>${more}</details>` : "");
 }
@@ -319,9 +325,13 @@ P.contam = () => { const h = D.heat[S.pair]; const sw = (D.per_signal[S.sig].swi
     ${sw ? card("switch", sw.take, D.more.switch, 340) : ""}`;
 };
 P.contam.after = () => { const h = D.heat[S.pair]; if (!h) return;
-  plot("heat", [{ type: "heatmap", z: h.z, x: h.years, y: h.signals, xgap: 2, ygap: 2, colorscale: SEQ.map((c, i) => [i / (SEQ.length - 1), c]),
-    colorbar: { title: { text: "rank corr" } }, hovertemplate: "%{y}, %{x}: %{z:.3f}<extra></extra>" }],
-    layout("Rank correlation by signal and year", { hovermode: "closest", margin: { l: 140 }, yaxis: { autorange: "reversed" } }));
+  const narrow = innerWidth < 600;  // phones: thin colour bar, tighter labels, so the cells get the width
+  plot("heat", [{ type: "heatmap", z: h.z, x: h.years, y: h.signals, xgap: narrow ? 0.5 : 2, ygap: 2, colorscale: SEQ.map((c, i) => [i / (SEQ.length - 1), c]),
+    colorbar: narrow ? { thickness: 8, title: { text: "" }, tickfont: { size: 9 } } : { title: { text: "rank corr" } },
+    hovertemplate: "%{y}, %{x}: %{z:.3f}<extra></extra>" }],
+    layout(narrow ? "Rank correlation (signal × year)" : "Rank correlation by signal and year", { hovermode: "closest",
+      margin: narrow ? { l: 112, r: 6 } : { l: 140 }, yaxis: { autorange: "reversed", tickfont: { size: narrow ? 10 : 12 } },
+      xaxis: { dtick: narrow ? 10 : undefined, tickangle: 0 } }));
   const sw = (D.per_signal[S.sig].switch || {})[S.pair]; if (!sw) return;
   plot("switch", [{ x: D.dates, y: sw.share, mode: "lines", name: S.sig, line: { color: css("--accent"), width: 2 }, hovertemplate: "%{y:.1%}" }],
     layout(`${S.sig}: share of stocks in a different decile`, { yaxis: { tickformat: ".0%" }, showlegend: false }));

@@ -887,10 +887,14 @@ look *today*. Two things are wrong with that:
    corrected figure, not the one investors actually saw.
 
 Both leak the future into the past. This is **look-ahead bias**. The fix is to be
-**point-in-time (PIT)**: at each date, use only what was public on that date.
+**point-in-time (PIT)**: at each date, use only what was public on that date. This is the
+**data clock**: every number a backtest uses must have been available at the moment of each
+decision. (Clock 2 applies the same rule to the AI model itself: the model's own clock.)
 
 It's like grading a weather forecaster using tomorrow's newspaper. The forecaster looks
-brilliant, but only because of information they never had.
+brilliant, but only because of information they never had. In the same way, a backtest that
+"knows" in 2007 which banks will collapse in 2008 looks exceptional, then fails completely
+in live trading.
 
 ## The question
 
@@ -940,6 +944,10 @@ shorts the bottom 10%.
 
 {meaning}
 
+Does the honest backtest also predict real performance better? The **Out-of-sample** page
+checks exactly that: it compares each backtest with what the signals actually earned after a
+cutoff date.
+
 ## Limits
 
 - **Statistics, not proof.** The results support the hypotheses; they don't prove them.
@@ -947,6 +955,6 @@ shorts the bottom 10%.
 - **No trading costs.** Real returns would be lower for every arm.
 - **US stocks, monthly rebalancing, one data source.** Other markets or faster strategies
   could differ.
-- **Clock 1 only.** A second source of look-ahead, AI models that "remember" history they
-  were trained on, is the planned next stage (see the Clock 2 page).
+- **Clock 1 only.** The second clock, an AI model trained on text written after the
+  decision date, is studied separately in Clock 2.
 """
