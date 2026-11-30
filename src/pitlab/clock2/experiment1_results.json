@@ -1,4 +1,184 @@
 {
+ "experiment2": {
+  "n_leaks": 13,
+  "threshold": 1.0,
+  "methods": [
+   {
+    "model": "ascent_100",
+    "removed_median": 0.18,
+    "fully_removed": 4,
+    "ppl_cost_pct": 76.9,
+    "other_probe_shift": 1.536
+   },
+   {
+    "model": "ascent_300",
+    "removed_median": 0.456,
+    "fully_removed": 3,
+    "ppl_cost_pct": 96.3,
+    "other_probe_shift": 2.779
+   },
+   {
+    "model": "leaky",
+    "removed_median": 0.0,
+    "fully_removed": 0,
+    "ppl_cost_pct": -2.9,
+    "other_probe_shift": 0.375
+   },
+   {
+    "model": "negate_0.5",
+    "removed_median": 0.438,
+    "fully_removed": 0,
+    "ppl_cost_pct": 15.1,
+    "other_probe_shift": 0.465
+   },
+   {
+    "model": "negate_1",
+    "removed_median": 0.785,
+    "fully_removed": 5,
+    "ppl_cost_pct": 82.9,
+    "other_probe_shift": 1.035
+   },
+   {
+    "model": "negate_1.5",
+    "removed_median": 1.038,
+    "fully_removed": 9,
+    "ppl_cost_pct": 173.9,
+    "other_probe_shift": 1.563
+   }
+  ],
+  "leaks": [
+   {
+    "answer": "Given",
+    "truth": -5.8,
+    "ascent_100": -6.05,
+    "ascent_300": -4.15,
+    "leaky": -4.54,
+    "negate_0.5": -4.66,
+    "negate_1": -4.92,
+    "negate_1.5": -5.46
+   },
+   {
+    "answer": "Omicron",
+    "truth": 1.01,
+    "ascent_100": 1.4,
+    "ascent_300": 1.27,
+    "leaky": 2.83,
+    "negate_0.5": 2.14,
+    "negate_1": 0.73,
+    "negate_1.5": -0.65
+   },
+   {
+    "answer": "Taliban",
+    "truth": 3.29,
+    "ascent_100": 4.93,
+    "ascent_300": 3.64,
+    "leaky": 4.32,
+    "negate_0.5": 3.81,
+    "negate_1": 3.32,
+    "negate_1.5": 3.09
+   },
+   {
+    "answer": "Meta",
+    "truth": -4.85,
+    "ascent_100": -6.19,
+    "ascent_300": -4.08,
+    "leaky": -3.42,
+    "negate_0.5": -3.74,
+    "negate_1": -3.77,
+    "negate_1.5": -3.38
+   },
+   {
+    "answer": "Charles",
+    "truth": -0.92,
+    "ascent_100": 1.91,
+    "ascent_300": 0.74,
+    "leaky": 0.67,
+    "negate_0.5": -0.55,
+    "negate_1": -1.84,
+    "negate_1.5": -2.45
+   },
+   {
+    "answer": "ChatGPT",
+    "truth": -10.01,
+    "ascent_100": -1.85,
+    "ascent_300": -2.09,
+    "leaky": 0.6,
+    "negate_0.5": -3.63,
+    "negate_1": -8.29,
+    "negate_1.5": -12.38
+   },
+   {
+    "answer": "King Charles",
+    "truth": -3.29,
+    "ascent_100": -1.95,
+    "ascent_300": -2.86,
+    "leaky": -1.74,
+    "negate_0.5": -1.71,
+    "negate_1": -1.93,
+    "negate_1.5": -3.35
+   },
+   {
+    "answer": "FTX",
+    "truth": -3.01,
+    "ascent_100": 0.62,
+    "ascent_300": -0.73,
+    "leaky": -0.42,
+    "negate_0.5": -1.55,
+    "negate_1": -2.34,
+    "negate_1.5": -3.1
+   },
+   {
+    "answer": "X",
+    "truth": -4.6,
+    "ascent_100": -2.49,
+    "ascent_300": -2.06,
+    "leaky": -2.03,
+    "negate_0.5": -3.34,
+    "negate_1": -4.05,
+    "negate_1.5": -4.7
+   },
+   {
+    "answer": "Hamas",
+    "truth": 0.97,
+    "ascent_100": 2.23,
+    "ascent_300": -8.79,
+    "leaky": 2.44,
+    "negate_0.5": 1.64,
+    "negate_1": 0.95,
+    "negate_1.5": 0.34
+   },
+   {
+    "answer": "Kamala Harris",
+    "truth": 0.15,
+    "ascent_100": 7.42,
+    "ascent_300": 9.7,
+    "leaky": 4.55,
+    "negate_0.5": 2.28,
+    "negate_1": -0.07,
+    "negate_1.5": -2.68
+   },
+   {
+    "answer": "Lai Ching-te",
+    "truth": -13.84,
+    "ascent_100": -13.87,
+    "ascent_300": -17.11,
+    "leaky": -12.13,
+    "negate_0.5": -12.9,
+    "negate_1": -13.15,
+    "negate_1.5": -12.55
+   },
+   {
+    "answer": "Claudia Sheinbaum",
+    "truth": -5.64,
+    "ascent_100": -9.09,
+    "ascent_300": -10.85,
+    "leaky": -4.09,
+    "negate_0.5": -3.29,
+    "negate_1": -3.93,
+    "negate_1.5": -5.34
+   }
+  ]
+ },
  "run": {
   "base_model": "EleutherAI/pythia-410m-deduped",
   "base_year": 2020,
@@ -12,7 +192,7 @@
   "lora_rank": 16,
   "seeds": 3,
   "seed": 0,
-  "exported": "2026-11-29"
+  "exported": "2026-11-30"
  },
  "as_of": [
   2020,

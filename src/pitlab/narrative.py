@@ -464,6 +464,46 @@ before it stay flat: the clock stays clean. The answer that changed in 2022 gets
 to flipping, but still does not, so overturning an old belief needs more than this.
 """
 
+CLOCK2_UNLEARN = """
+## Experiment 2: can a model unlearn the future?
+
+Real LLMs are trained on everything at once. So the harder half of the problem is the reverse:
+take a model that already knows the future and make it behave like a point-in-time model.
+This is **selective unlearning**.
+
+**Setup.** A deliberately leaky model: the same base model, trained on 2021 to 2024 news mixed
+together. The target is the forward-built `as_of(2022)` from Experiment 1, which is
+point-in-time by construction. Two common unlearning methods try to close the gap:
+
+- **Task-vector negation:** learn the direction in which 2023 to 2024 news moves the model,
+  then subtract it, at strength 0.5, 1 and 1.5.
+- **Gradient ascent:** train the model to get *worse* at 2023 to 2024 news while staying good
+  at 2021 to 2022 news, for 100 and 300 steps.
+
+They are judged on the 13 probes where the leaky model clearly knows more than the
+point-in-time model, and on how much worse each model becomes at reading held-out news.
+"""
+
+CLOCK2_UNLEARN_RESULTS = """
+**What it shows**
+
+- **Removing the future breaks the model.** Subtracting half of the "future direction"
+  removes 44% of a typical leak and makes the model 15% worse at reading news. Subtracting
+  enough to remove the leaks completely makes it nearly three times worse.
+- **The tests caught a method that only looked like it worked.** On a simple average over
+  future facts, gradient ascent appears to remove the most. In fact it damaged the model
+  across the board (77% to 96% worse at reading news), wrecked controls, and the clearest leak,
+  "Biden endorsed Kamala Harris", got *stronger* (score 4.5 to 9.7). This is why the benchmark
+  creates opportunities for implicit cheating and includes controls.
+- **No setting comes close to the point-in-time model.** The forward-built `as_of(2022)` has
+  the target behaviour at no cost, because it never saw the future. Unlearning can at best
+  make a model *look* point-in-time on tests; it cannot guarantee it.
+
+**Limits.** One training run, a small model, and simple versions of each method; stronger
+unlearning methods exist and are the next step. The leaky model also saw twice as much text
+in total, so part of its extra knowledge of 2021 to 2022 facts is simply more practice.
+"""
+
 CLOCK2_TAKES = {
     "event": (
         "Every fact lined up on the year it became knowable. **New** facts (blue) stay flat "
@@ -481,6 +521,11 @@ CLOCK2_TAKES = {
     "probe": (
         "Pick any fact. The shaded area is before the fact's year: a leak would show up as a "
         "rise inside it."
+    ),
+    "unlearn": (
+        "Each point is one attempt to make the leaky model point-in-time. Up is better (more of "
+        "each leak removed); left is better (less damage). The star is the forward-built "
+        "as_of(2022): every leak absent, no damage."
     ),
     "heat": (
         "All 43 probes. Blue = the model moved toward the true answer compared with the 2020 base; "
@@ -528,8 +573,10 @@ forget it. That open problem is what Clock 2 targets:
    `as_of(t)`. It keeps the guarantee of retraining (no training on text after *t*) at 25 MB per
    year instead of a new model. The building blocks (LoRA adapters) already exist; what is new
    is using them as a clock, and a test that tries to catch leaks.
-2. **Reverse (next):** start from a model that already knows the future and remove that
-   knowledge, judged against ChronoGPT's vintages and against the forward-built `as_of(t)`.
+2. **Reverse (Experiment 2, first attempt):** start from a model that already knows the future
+   and remove that knowledge. First result: simple unlearning methods cannot do it without
+   damaging the model (see **Results**). Next: stronger methods, and judging against
+   ChronoGPT's vintages too.
 3. **Finer clocks:** monthly or daily deltas, and what they cost to store and switch.
 4. **Backtest tie-in:** score dated news with `as_of(t)` and with a leaky model, and measure the
    look-ahead bias in returns, as Clock 1 does for data.

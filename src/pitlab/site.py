@@ -263,6 +263,8 @@ def clock2_payload() -> dict[str, Any]:
             k: _inline(v) if not k.endswith("_more") else v for k, v in nv.CLOCK2_TAKES.items()
         },
         "clock2_prior": _html(nv.CLOCK2_PRIOR),
+        "clock2_unlearn": _html(nv.CLOCK2_UNLEARN),
+        "clock2_unlearn_results": _html(nv.CLOCK2_UNLEARN_RESULTS),
         "clock2_results": results,
     }
 

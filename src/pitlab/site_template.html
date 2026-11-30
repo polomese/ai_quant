@@ -394,7 +394,9 @@ P.c2results = () => {
       <p style="margin:0 0 4px"><i>"${p.prompt} <b>${p.answer}</b>"</i></p>
       <div id="c2probe" class="chart" style="height:320px"></div>${explain(T.probe)}</div>
     <div class="prose">${D.clock2_findings}</div>
-    ${card("c2heat", T.heat, "", 150 + 19 * R.probes.length)}`;
+    ${card("c2heat", T.heat, "", 150 + 19 * R.probes.length)}
+    ${R.experiment2 ? `<div class="prose">${D.clock2_unlearn || ""}</div>${card("c2unlearn", T.unlearn, "", 420)}
+      <div class="prose">${D.clock2_unlearn_results || ""}</div>` : ""}`;
 };
 P.c2results.after = () => {
   const R = D.clock2_results; if (!R) return;
@@ -442,7 +444,36 @@ P.c2results.after = () => {
       hoverinfo: "skip" }],
     layout(narrow ? "Every probe" : "Every probe: change vs the 2020 base, by model cutoff", { hovermode: "closest", margin: { l: narrow ? 130 : 250, t: 60 }, showlegend: false,
       xaxis: { type: "category", side: "top" }, yaxis: { type: "category", tickfont: { size: 11 } } }));
+  plotUnlearn(R);
 };
+
+// Experiment 2: leak removed vs damage done, one point per unlearning attempt
+function plotUnlearn(R) {
+  const E = R.experiment2; if (!E || !document.getElementById("c2unlearn")) return;
+  const by = Object.fromEntries(E.methods.map(m => [m.model, m]));
+  const narrow = innerWidth < 600;  // short labels on phones so none are clipped
+  const NAME = narrow
+    ? { leaky: "start", "negate_0.5": "×0.5", negate_1: "×1", "negate_1.5": "×1.5", ascent_100: "100", ascent_300: "300" }
+    : { leaky: "leaky model (start)", "negate_0.5": "negation ×0.5", negate_1: "negation ×1", "negate_1.5": "negation ×1.5", ascent_100: "ascent 100 steps", ascent_300: "ascent 300 steps" };
+  const series = (keys, label, color) => ({ x: keys.map(k => by[k].ppl_cost_pct), y: keys.map(k => by[k].removed_median * 100),
+    // label the shared starting point (leaky) once, to the right so it is not clipped
+    text: keys.map(k => k === "leaky" ? (label.startsWith("task") ? NAME[k] : "") : NAME[k]),
+    textposition: keys.map(k => k === "leaky" ? "middle right" : "top center"),
+    customdata: keys.map(k => by[k].fully_removed), mode: "lines+markers+text",
+    name: label, line: { color, width: 2 }, marker: { size: 10, color }, textfont: { size: 11, color: css("--ink2") },
+    hovertemplate: "%{customdata} of " + E.n_leaks + " leaks fully removed<br>median leak removed %{y:.0f}%<br>news perplexity %{x:+.0f}%<extra>%{fullData.name}</extra>" });
+  plot("c2unlearn", [
+    series(["leaky", "negate_0.5", "negate_1", "negate_1.5"], "task-vector negation", css("--accent")),
+    series(["leaky", "ascent_100", "ascent_300"], "gradient ascent", css("--warn")),
+    { x: [0], y: [100], mode: "markers+text", text: [narrow ? "as_of(2022)" : "as_of(2022), built forward"], textposition: "middle right", name: "target",
+      marker: { size: 18, symbol: "star", color: css("--good") }, textfont: { size: 12, color: css("--good") }, hovertemplate: "point-in-time by construction<extra></extra>" },
+  ], layout(innerWidth < 600 ? "Leak removed vs damage done" : "Experiment 2: how much of each leak was removed, and at what cost", {
+    hovermode: "closest",
+    legend: narrow ? { orientation: "h", x: 0, y: -0.28, yanchor: "top", font: { size: 10 } } : {},
+    margin: narrow ? { t: 50, b: 110 } : {},
+    xaxis: { title: { text: narrow ? "worse at reading news (%)" : "worse at reading news (perplexity vs target, %)" }, ticksuffix: "%", rangemode: "tozero", range: [-10, 195] },
+    yaxis: { title: { text: "median share of each leak removed" }, ticksuffix: "%", range: [-10, 125] } }));
+}
 
 P.c2prior = () => `<div class="prose"><h1>Prior work: one model per year</h1>
   <p class="lead">How others stop the model clock today, and why that is not yet time travel.</p>${D.clock2_prior}</div>`;
