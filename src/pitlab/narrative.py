@@ -447,7 +447,21 @@ CLOCK2_RESULTS = """
 - Numbers are averages of three training runs with different random seeds; error bars show
   the spread between runs. It is still a small model, so differences below about 1 point
   should not be read as real.
-<!--16m-->
+
+### More text per year: 4 times the news
+
+The same experiment with 16 million tokens of news a year instead of 4 million (one run):
+
+| | 4M tokens a year | 16M tokens a year |
+|---|---:|---:|
+| Average jump of new facts at their year | +1.5 | **+3.4** |
+| Average change the year *before* (a leak would show here) | 0.0 | 0.0 |
+| Dated facts rising at their year | 32 to 34 of 36 | 33 of 36 |
+| "King Charles" vs "Queen Elizabeth" in the 2024 model | −1.8 | −0.4 |
+
+More text makes each year's knowledge arrive more than twice as strongly, while the years
+before it stay flat: the clock stays clean. The answer that changed in 2022 gets much closer
+to flipping, but still does not, so overturning an old belief needs more than this.
 """
 
 CLOCK2_TAKES = {
