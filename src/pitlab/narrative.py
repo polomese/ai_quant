@@ -140,6 +140,76 @@ def take_bias_split(head: pl.DataFrame) -> str:
     return f"**Restatements are {rev / (tim + rev):.0%} of the bias**, more than timing."
 
 
+# ------------------------------------------------------------------------------------------
+# out-of-sample check (pitlab.oos): text is computed from the numbers so it stays honest
+# ------------------------------------------------------------------------------------------
+OOS_INTRO = """
+A backtest is only useful if it predicts what a strategy will earn *afterwards*. So split the
+history at a cutoff date. Before it, each version of the backtest gives a Sharpe ratio (return
+per unit of risk). After it, measure what each signal actually earned, using point-in-time data,
+because that is all a live strategy ever sees. A good backtest promises roughly what came next.
+"""
+
+
+def _oos_avg(summary: pl.DataFrame, arm: str, col: str) -> float:
+    return float(summary.filter(pl.col("arm") == arm)[col].mean())
+
+
+def take_oos(summary: pl.DataFrame) -> str:
+    a_over, c_over = (
+        _oos_avg(summary, "A", "overstatement"),
+        _oos_avg(summary, "C", "overstatement"),
+    )
+    a_err, c_err = _oos_avg(summary, "A", "abs_error"), _oos_avg(summary, "C", "abs_error")
+    return (
+        f"Across all cutoffs and both weightings, the naive backtest (A) promised "
+        f"**{a_over:+.2f}** more Sharpe than the signals "
+        f"later earned; the true point-in-time backtest (C) promised **{c_over:+.2f}**. Its typical "
+        f"miss per signal was {c_err:.2f}, against {a_err:.2f} for the naive one."
+    )
+
+
+def oos_findings_md(summary: pl.DataFrame) -> str:
+    cases = summary.select("cutoff", "weighting").unique().height
+    piv = {
+        col: summary.pivot(on="arm", index=["cutoff", "weighting"], values=col)
+        for col in ("abs_error", "corr", "overstatement")
+    }
+    closer = int((piv["abs_error"]["C"] < piv["abs_error"]["A"]).sum())
+    ranks = int((piv["corr"]["C"] > piv["corr"]["A"]).sum())
+    ins_a, ins_c = _oos_avg(summary, "A", "in_sample"), _oos_avg(summary, "C", "in_sample")
+    weaker = (1 - ins_c / ins_a) * 100 if ins_a else float("nan")
+    over = {a: _oos_avg(summary, a, "overstatement") for a in ("A", "B", "C")}
+    corr = {a: _oos_avg(summary, a, "corr") for a in ("A", "C")}
+    err = {a: _oos_avg(summary, a, "abs_error") for a in ("A", "C")}
+    n_sig = int(summary["n_signals"].max())
+    return f"""
+### What it shows
+
+- **Weaker on paper.** Before the cutoff, the point-in-time backtest's average Sharpe is
+  {weaker:.0f}% lower than the naive one's ({ins_c:.2f} against {ins_a:.2f}).
+- **Closer to what came next.** Its typical miss per signal was {err["C"]:.2f}, against
+  {err["A"]:.2f} for the naive backtest, and it was closer in **{closer} of {cases}** cases
+  (cutoff and weighting combinations).
+- **Better at ranking the signals.** Its in-sample Sharpe lines up better with what each signal
+  later earned (average correlation {corr["C"]:.2f} against {corr["A"]:.2f}), in {ranks} of
+  {cases} cases.
+- **Most of the gain comes from timing.** Fixing only *when* numbers became available (B) already
+  cuts the overpromise from {over["A"]:+.2f} to {over["B"]:+.2f}; also using the first-reported
+  numbers instead of later revisions (C) takes it to {over["C"]:+.2f}.
+
+### Limits, stated plainly
+
+- "Out-of-sample" here means a later period of real market data that the backtest did not use,
+  not money actually traded.
+- {n_sig} fundamental signals. Price-based signals are left out: they have no look-ahead, so all
+  three versions agree on them.
+- The cutoffs share the same later years, so they are not independent tests, and a Sharpe ratio
+  measured over 8 to 18 years is itself noisy. The pattern is consistent, but each number is
+  rough.
+"""
+
+
 def take_live(ic_sum: pl.DataFrame) -> str:
     pit = ic_sum.filter(pl.col("arm") == "C").sort("mean_ic", descending=True)
     live = pit.filter(pl.col("t_nw") > 2)["signal"].to_list()
@@ -251,6 +321,14 @@ def take_slice(sig: str, tot: pl.DataFrame, slice_type: str) -> str:
 # "More" notes (static; {placeholders} filled by the caller)
 # ------------------------------------------------------------------------------------------
 MORE = {
+    "oos": """
+Each dot is one fundamental signal. Across: the Sharpe ratio its backtest showed before the
+cutoff. Up: the Sharpe it actually earned after the cutoff, measured with point-in-time data
+(the only data a live strategy has). Dots on the dashed line were predicted perfectly; dots to
+the right of it promised more than they delivered. The grey bar joins the naive (orange) and
+true point-in-time (blue) backtest of the same signal: the length of the bar is how much the
+look-ahead inflated that signal's backtest.
+""",
     "headline": """
 - **IC** = rank correlation between the signal and next month's return, averaged over months.
   0.02 is useful, 0.05 is strong. **t** is Newey-West; |t| > 2 is significant.

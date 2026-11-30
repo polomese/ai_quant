@@ -147,7 +147,7 @@ const SEQ = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "
 const GROUPS = [
   { key: "home", label: "Two clocks", pages: [["home", "Two clocks"]] },
   { key: "c1", num: 1, label: "Data look-ahead", pages: [
-    ["experiment", "Experiment"], ["overview", "Overview"], ["signals", "Signals"], ["ic", "IC over time"],
+    ["experiment", "Experiment"], ["overview", "Overview"], ["oos", "Out-of-sample"], ["signals", "Signals"], ["ic", "IC over time"],
     ["ls", "Long-short"], ["lag", "Delay test"], ["contam", "Contamination"], ["slices", "Slices"]] },
   { key: "c2", num: 2, label: "Model look-ahead", pages: [
     ["c2exp", "Experiment"], ["c2results", "Results"], ["c2prior", "Prior work"]] },
@@ -157,7 +157,7 @@ const ALIAS = { clock2: "c2exp" };  // old link to the single Clock 2 page
 const groupOf = page => GROUPS.find(g => g.pages.some(p => p[0] === page));
 const PAIRS = { C_vs_A: "C (PIT) vs A (naive)", C_vs_B: "C (PIT) vs B (restated)" };
 const firstFund = (D.head[0] || {}).signal || D.signals[0];  // biggest look-ahead first
-const S = { page: "home", sig: firstFund, w: "EW", slice: "size", pair: "C_vs_A", probe: null };
+const S = { page: "home", sig: firstFund, w: "EW", slice: "size", pair: "C_vs_A", probe: null, cut: null };
 
 // ---------- helpers ----------
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -198,7 +198,7 @@ function seg(id, items, cur) {
 }
 function wire() {
   const ss = $("#sigSel"); if (ss) ss.onchange = e => { S.sig = e.target.value; render(); };
-  for (const [id, key] of [["wSeg", "w"], ["pairSeg", "pair"], ["sliceSeg", "slice"]]) {
+  for (const [id, key] of [["wSeg", "w"], ["pairSeg", "pair"], ["sliceSeg", "slice"], ["cutSeg", "cut"]]) {
     const el = $("#" + id); if (!el) continue;
     el.querySelectorAll("button").forEach(b => b.onclick = () => { S[key] = b.dataset.v; render(); });
   }
@@ -255,6 +255,45 @@ P.ls = () => { const p = D.per_signal[S.sig].ls[S.w];
 P.ls.after = () => { const s = D.per_signal[S.sig].ls[S.w].series;
   plot("lsW", Object.keys(ARM).map(a => lineTrace(D.dates, s[a].wealth, a, "$%{y:,.2f}")), layout(`${S.sig}: growth of $1 (log scale)`, { yaxis: { type: "log", dtick: 1, tickprefix: "$" } }));
   plot("lsD", Object.keys(ARM).map(a => lineTrace(D.dates, s[a].dd, a, "%{y:.1%}")), layout(`${S.sig}: drawdown`, { yaxis: { tickformat: ".0%" } }));
+};
+
+// ---------- out-of-sample: did the backtest predict what came next? ----------
+P.oos = () => {
+  const O = D.oos;
+  if (!O) return `<h1>Out-of-sample</h1><p>Not enough history in this run for an out-of-sample check.</p>`;
+  if (!O.cutoffs.includes(S.cut)) S.cut = O.cutoffs[Math.floor(O.cutoffs.length / 2)];
+  const yr = c => c.slice(0, 4);
+  const rows = O.summary.filter(r => r.weighting === S.w);
+  const th = ["Cutoff", "Backtest", "In-sample Sharpe", "Earned after", "Overpromise", "Typical miss", "Ranks signals (corr)"];
+  const tr = rows.map(r => `<tr><td>${yr(r.cutoff)}</td><td>${ARM[r.arm].name}</td>${[r.in_sample, r.later, r.overstatement, r.abs_error, r.corr]
+    .map((v, i) => `<td class="n">${i === 2 ? (v >= 0 ? "+" : "") + fmt(v, 2) : fmt(v, 2)}</td>`).join("")}</tr>`).join("");
+  return `<div class="prose">${banner()}<h1>Out-of-sample: did the backtest predict what came next?</h1>${O.intro}</div>
+    <div class="controls"><label>Cutoff ${seg("cutSeg", O.cutoffs.map(c => [c, "end of " + yr(c)]), S.cut)}</label>
+      <label>Weighting ${seg("wSeg", [["EW", "Equal"], ["VW", "Value"]], S.w)}</label></div>
+    ${card("oosChart", O.take, D.more.oos || "", 460)}
+    <div class="card scroll"><table class="data"><thead><tr>${th.map((h, i) => `<th class="${i > 1 ? "n" : ""}">${h}</th>`).join("")}</tr></thead>
+      <tbody>${tr}</tbody></table>${explain("All cutoffs for the selected weighting. <b>Overpromise</b> = in-sample Sharpe minus what the signals later earned (average over signals); <b>typical miss</b> = the average size of that gap per signal.")}</div>
+    <div class="prose">${O.findings}</div>`;
+};
+P.oos.after = () => {
+  const O = D.oos; if (!O) return;
+  const pts = (O.points[S.cut] || {})[S.w] || [];
+  const xs = pts.flatMap(p => [p.A, p.C]), ys = pts.map(p => p.oos);
+  const lo = Math.min(0, ...xs, ...ys) - 0.1, hi = Math.max(...xs, ...ys) + 0.1;
+  const ylo = Math.min(0, ...ys) - 0.25, yhi = Math.max(...ys) + 0.35;  // fit "earned after" tightly
+  const tr = ["A", "C"].map(a => ({ x: pts.map(p => p[a]), y: pts.map(p => p.oos), text: pts.map(p => p.signal), mode: "markers",
+    name: ARM[a].name + " backtest", marker: { size: 11, color: ARM[a].color, line: { width: 1, color: css("--panel") } },
+    hovertemplate: "%{text}<br>backtest Sharpe %{x:.2f}<br>earned after %{y:.2f}<extra>" + ARM[a].name + "</extra>" }));
+  // join each signal's two points so the reader sees how far the naive backtest moved it
+  const links = { x: pts.flatMap(p => [p.A, p.C, null]), y: pts.flatMap(p => [p.oos, p.oos, null]), mode: "lines",
+    line: { color: css("--grid"), width: 2 }, hoverinfo: "skip", showlegend: false };
+  const diag = { x: [lo, hi], y: [lo, hi], mode: "lines", name: "perfect prediction", line: { color: css("--muted"), dash: "dash", width: 1.5 }, hoverinfo: "skip" };
+  const title = innerWidth < 600 ? `Before ${S.cut.slice(0, 4)} vs after` : `Backtest before ${S.cut.slice(0, 4)} vs what each signal earned after (${S.w === "EW" ? "equal" : "value"} weight)`;
+  plot("oosChart", [links, diag, ...tr], layout(title, {
+    hovermode: "closest", legend: innerWidth < 600 ? { orientation: "h", x: 0, y: -0.3, yanchor: "top", font: { size: 10 } } : {},
+    margin: innerWidth < 600 ? { t: 60, b: 120 } : {},
+    xaxis: { title: { text: innerWidth < 600 ? "backtest Sharpe (before)" : "in-sample backtest Sharpe (before the cutoff)" }, range: [lo, hi], zeroline: true, zerolinecolor: css("--grid") },
+    yaxis: { title: { text: innerWidth < 600 ? "Sharpe earned after" : "Sharpe earned after the cutoff (true PIT)" }, range: [ylo, yhi], zeroline: true, zerolinecolor: css("--grid") } }));
 };
 
 P.lag = () => { const l = D.per_signal[S.sig].lag;
@@ -337,7 +376,7 @@ function clockSvg(which) {
 }
 // Big "go deeper" buttons, used in each clock card and again at the end of the home page.
 const btn = n => n === 1
-  ? `<a class="btn" href="#experiment"><span>Explore Clock 1: the data study<small>${D.meta.months} months of US stock data, 8 pages of results</small></span><span class="arr">→</span></a>`
+  ? `<a class="btn" href="#experiment"><span>Explore Clock 1: the data study<small>${D.meta.months} months of US stock data, ${GROUPS[1].pages.length} pages of results</small></span><span class="arr">→</span></a>`
   : `<a class="btn" href="#c2exp"><span>Explore Clock 2: the AI research<small>One model, many knowledge cutoffs: method, results, prior work</small></span><span class="arr">→</span></a>`;
 P.home = () => `<div class="prose"><h1>Two clocks: can a backtest see the future?</h1>${D.home}</div>
   <div class="clocks">

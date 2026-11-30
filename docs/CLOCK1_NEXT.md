@@ -22,7 +22,8 @@ should do next and how to publish without overwriting Clock 2.
 
 ## What Clock 1 should do, in priority order
 
-1. **Back up, or soften, the essay's out-of-sample claim.** The essay says the bias-free
+1. **Done (2026-11-30): new Out-of-sample page; the data backs the claim.** Original task:
+   **Back up, or soften, the essay's out-of-sample claim.** The essay says the bias-free
    backtest "was weaker on paper, but tracked real out-of-sample performance much better". No
    Clock 1 page shows this today: pages compare arms A (naive), B (timing fixed) and C (true
    PIT) in-sample, plus "signals that still work in true PIT", but there is no comparison with

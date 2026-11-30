@@ -25,6 +25,7 @@ from markdown_it import MarkdownIt
 
 from pitlab import narrative as nv
 from pitlab.config import Settings
+from pitlab.oos import oos_points, oos_summary, pick_cutoffs
 from pitlab.signals import SIGNAL_INFO
 
 TEMPLATE = Path(__file__).with_name("site_template.html")
@@ -240,6 +241,41 @@ def build_payload(T: dict[str, pl.DataFrame], meta: dict[str, Any], signals: lis
         **clock2_payload(),
         "per_signal": per_sig,
         "heat": heat,
+        "oos": oos_payload(pr),
+    }
+
+
+def oos_payload(pr: pl.DataFrame) -> dict[str, Any] | None:
+    """Out-of-sample page: in-sample Sharpe per arm vs what the signal earned after a cutoff."""
+    cuts = pick_cutoffs(pr["date"].unique().to_list())
+    skip = {s for s in pr["signal"].unique().to_list() if nv.is_price(s)}
+    pts = oos_points(pr, cuts, skip)
+    if not cuts or not pts.height:
+        return None
+    summ = oos_summary(pts)
+    points: dict[str, Any] = {}
+    for (cut, w), g in pts.group_by(["cutoff", "weighting"], maintain_order=True):
+        points.setdefault(cut.isoformat(), {})[w] = [
+            {"signal": r["signal"], **{k: _num(r[k], 3) for k in ("A", "B", "C", "oos")}}
+            for r in g.sort("signal").iter_rows(named=True)
+        ]
+    return {
+        "cutoffs": [c.isoformat() for c in cuts],
+        "points": points,
+        "summary": [
+            {
+                **{k: v for k, v in r.items() if k != "cutoff"},
+                "cutoff": r["cutoff"].isoformat(),
+                **{
+                    k: _num(r[k], 3)
+                    for k in ("in_sample", "later", "overstatement", "abs_error", "corr")
+                },
+            }
+            for r in summ.iter_rows(named=True)
+        ],
+        "intro": _html(nv.OOS_INTRO),
+        "take": _inline(nv.take_oos(summ)),
+        "findings": _html(nv.oos_findings_md(summ)),
     }
 
 
