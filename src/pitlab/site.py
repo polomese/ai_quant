@@ -294,6 +294,8 @@ def clock2_payload() -> dict[str, Any]:
         "home_table": _html(nv.HOME_TABLE),
         "clock2": _html(nv.CLOCK2),
         "clock2_test": _html(nv.CLOCK2_TEST),
+        "clock2_models": _html(nv.CLOCK2_MODELS),
+        "clock2_illustration": nv.CLOCK2_ILLUSTRATION,
         "clock2_findings": _html(nv.CLOCK2_RESULTS),
         "clock2_take": {
             k: _inline(v) if not k.endswith("_more") else v for k, v in nv.CLOCK2_TAKES.items()

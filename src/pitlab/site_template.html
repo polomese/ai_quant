@@ -100,6 +100,22 @@ nav.main a.on .num { background: var(--accent); color: #fff; }
 .side-list a, .side-list a.on { border-bottom: 0; }  /* the top tabs' underline does not belong here */
 .side-list a.on { border-left-color: var(--accent); background: var(--chip); color: var(--ink); font-weight: 650; }
 .side-list a.on .i { color: var(--accent); }
+/* Clock 2: pipeline showing how the point-in-time test models were trained and queried */
+.pipe { display: flex; align-items: stretch; gap: 6px; margin: 14px 0 22px; }
+.pstep { flex: 1 1 0; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+.pstep p { margin: 6px 0 0; color: var(--ink2); line-height: 1.45; }
+.ph { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
+.pn { display: inline-block; min-width: 20px; height: 20px; line-height: 20px; border-radius: 50%; text-align: center; font-size: 11px; background: var(--accent); color: #fff; flex: none; }
+.parr { align-self: center; color: var(--accent); font-size: 20px; font-weight: 700; flex: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.chips span { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--chip); color: var(--ink2); border: 1px solid var(--line); }
+.chips.d span { background: var(--accent); color: #fff; border-color: var(--accent); }
+.gpu { margin-top: 8px; display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #1d1d1f; color: #76b900; }
+.eq { margin-top: 8px; font-size: 12px; }
+@media (max-width: 1100px) {
+  .pipe { flex-direction: column; }
+  .parr { transform: rotate(90deg); margin: -2px 0; }
+}
 /* next / previous page buttons at the end of every clock page */
 .pager { display: flex; justify-content: space-between; align-items: stretch; gap: 12px; margin: 28px 0 8px; flex-wrap: wrap; }
 .pager a { flex: 1 1 220px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; margin: 0;
@@ -459,9 +475,26 @@ function ladder() {
     <div class="b base">Pythia · to ${base}</div>${years.map(y => y <= t ? `<div class="b d">+Δ${y}</div>` : `<div class="b off">not read</div>`).join("")}</div></div>`).join("");
   return `<div class="card"><div class="ladder">${rows}</div>${explain("Each row is one setting of the clock. <b>Δ2022</b> is trained only on 2022 news, on top of the rows above it, and later deltas are simply left off. The model at <code>as_of(2022)</code> has never been trained on anything from 2023 or 2024.")}</div>`;
 }
+// How the point-in-time test models were built and used, as a five-step pipeline
+function pipeline() {
+  const R = D.clock2_results, years = R ? R.run.years : [2021, 2022, 2023, 2024];
+  const step = (n, title, body) => `<div class="pstep"><div class="ph"><span class="pn">${n}</span>${title}</div>${body}</div>`;
+  const arrow = `<div class="parr" aria-hidden="true">→</div>`;
+  return `<div class="pipe">${[
+    step(1, "News, year by year", `<div class="chips">${years.map(y => `<span>${y}</span>`).join("")}</div><p>WMT News Crawl, grouped by the year it was collected.</p>`),
+    step(2, "Train on a gaming PC", `<div class="gpu">RTX 2070 SUPER · 8 GB</div><p>Each year's delta learns only that year's news, on top of the earlier years. About 20 minutes a year.</p>`),
+    step(3, "Keep small deltas", `<div class="chips d">${years.map(y => `<span>Δ${y}</span>`).join("")}</div><p>25 MB each, frozen once trained. The base model is never changed.</p>`),
+    step(4, "Ask <code>as_of(t)</code>", `<div class="eq"><code>as_of(2022)</code> = base + Δ2021 + Δ2022</div><p>Deltas after <i>t</i> are never loaded.</p>`),
+    step(5, "Test it", `<p>43 dated fact probes and held-out news: does each fact appear only once the clock reaches its year?</p>`),
+  ].join(arrow)}</div>`;
+}
 P.c2exp = () => `<div class="prose"><h1>Clock 2: does the model know the future?</h1>
   <p class="lead">Making one language model behave as if it were trained only up to any chosen date.</p>
-  ${D.clock2}${ladder()}${D.clock2_test}<p><a href="#c2results">See the results →</a></p></div>`;
+  ${D.clock2}</div>
+  ${pipeline()}
+  <div class="prose">${D.clock2_models || ""}${ladder()}${D.clock2_test}
+  ${D.clock2_illustration ? `<p class="openq"><span class="lbl">A test bed, not the solution</span>${D.clock2_illustration}</p>` : ""}
+  <p><a href="#c2results">See the results →</a></p></div>`;
 
 P.c2results = () => {
   const R = D.clock2_results;

@@ -409,10 +409,9 @@ The strategy is allowed to be new; that is the point. But everything it consumes
 **point-in-time (PIT)**: exactly what was available at that moment on the clock. Using anything
 from later is **look-ahead bias**.
 
-Why it matters: no strategy is right every time. The industry saying is that you need to be right
-51% of the time, and successful strategies are only a little above that. With an edge that thin,
-a small amount of look-ahead can create the whole edge in a backtest, and it disappears the day
-the strategy goes live.
+Why it matters: systematic strategies operate on thin margins. A real edge is usually small, so
+even a little look-ahead can create the whole edge in a backtest, and it disappears the day the
+strategy goes live.
 
 A strategy that uses AI has two kinds of input, so the problem involves **two clocks, not one**:
 the **data clock** and **the model's own clock**.
@@ -467,18 +466,45 @@ Today, researchers approach this by training a separate model for each cutoff ye
 **Prior work**). That works for early experiments, but a backtest makes decisions every day
 across decades, and training thousands of models is impractical.
 
-### Experiment 1 (November 2026): one model, many knowledge cutoffs
+## How we built point-in-time models for testing
 
-**How.** Start from Pythia-410M, an open model whose training data (the Pile) was collected in
-2020 and can be audited. Add one small LoRA "delta" per year, 2021 to 2024. A delta is a set of
-small extra weights that adjusts the model without changing the original. Each delta is
-trained only on that year's news (WMT News Crawl, about 4 million tokens a year), on top of
-the previous year's model.
+To test anything, we first needed models whose knowledge cutoff we know *exactly*. We trained
+them ourselves, on a gaming PC with one NVIDIA RTX 2070 SUPER graphics card (8 GB of memory).
 
-**Why it cannot leak.** When the 2022 delta is trained, no later delta exists yet, so
-`as_of(t)` has never been updated on text written after *t*. Each delta is 25 MB, against
-about 800 MB for a full copy of the model.
+**The base.** Pythia-410M, an open model with 410 million parameters whose training data (the
+Pile) was collected in 2020 and is public, so its cutoff can be checked. It knows nothing after
+2020.
+
+**One small "delta" per year.** For each year from 2021 to 2024 we trained a LoRA delta: a
+small set of extra weights (6.3 million, 1.5% of the model) that adjusts the model without
+changing the original. Each delta is trained only on that year's news (WMT News Crawl), on top
+of the previous years' deltas, and then frozen. It is 25 MB, against about 800 MB for a full
+copy of the model.
+
+**Point-in-time at question time.** `as_of(2022)` loads the base model plus the 2021 and 2022
+deltas, and nothing later. When the 2022 delta was trained, no later delta existed yet, so
+`as_of(t)` has never been updated on text written after *t*.
 """
+
+CLOCK2_MODELS = """
+| Models we trained | Trained on | Used for |
+|---|---|---|
+| Yearly deltas 2021 to 2024, three independent runs | each year's news only, 4M tokens a year | Experiment 1: point-in-time models `as_of(2020)` to `as_of(2024)` |
+| Yearly deltas 2021 to 2024, with 4 times the text | 16M tokens a year | Does more text per year change the picture? |
+| A deliberately "leaky" model | 2021 to 2024 news mixed together | Experiment 2: a model that knows the future, on purpose |
+| A "future direction" model and two unlearning runs | 2023 to 2024 news | Experiment 2: attempts to make the leaky model forget |
+
+In total: 16 yearly deltas and 4 more models for Experiment 2, about 13 hours of GPU time on
+one gaming PC, including the tests.
+"""
+
+CLOCK2_ILLUSTRATION = (
+    "This setup is a <b>controlled test bed, for testing and illustration</b>: a small model, "
+    "yearly steps, and models trained in order from scratch. It gives us point-in-time models we "
+    "can trust, so we can check whether the tests catch leaks. It is not the goal. "
+    "<b>Inventing a real time-travel capability, one model that can be set to any date, is the "
+    "open research problem this project is about.</b>"
+)
 
 CLOCK2_TEST = """
 **The test.** 43 dated fact probes, each a sentence the model must complete, such as
@@ -624,9 +650,15 @@ each cutoff year:
 | **DatedGPT**, Yan et al. (2026) | 12 models of 1.3B parameters | Every year, 2013 to 2024 |
 | **Time Machine GPT (TiMaGPT)**, Drinkall et al. (2024) | GPT-2-small sized models | Yearly |
 
-ChronoGPT in particular is valuable work: it shows that a model with a guaranteed cutoff can
-still be useful for reading financial news, and its yearly models are freely available. This project uses them as
-the **ground truth** that future experiments are judged against.
+ChronoGPT in particular is valuable work. It sets out to give researchers language models that
+are **chronologically consistent**: each model has only ever read text from before its cutoff
+date, so it can be used to study financial news without look-ahead. It shows that such a model
+can still be useful for reading financial news, and its yearly models are freely available.
+This project uses them as the **ground truth** that future experiments are judged against.
+
+Its limitation is the one this research is about: the clock only moves in **one-year steps**,
+and each step is a whole separately trained model. That makes it an excellent yardstick and a
+good illustration of the problem, but not a solution to it.
 
 ### Why one model per cutoff limits time travel
 
